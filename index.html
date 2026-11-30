@@ -1018,6 +1018,7 @@
   <div class="logo"><span id="siteTitleDisplay">🐾 成長獵人訓練所</span>
     <button onclick="openNavSettingsModal()" title="設定選單名稱" style="background:rgba(255,255,255,.25);border:none;border-radius:50%;width:26px;height:26px;color:#fff;cursor:pointer;font-size:.85rem;margin-left:4px;flex-shrink:0;">⚙️</button>
     <button onclick="openModal('starRulesModal')" title="星星規則說明" style="background:rgba(255,255,255,.25);border:none;border-radius:50%;width:26px;height:26px;color:#fff;cursor:pointer;font-size:.85rem;margin-left:4px;flex-shrink:0;">📖</button>
+    <button onclick="openStarSnapModal()" title="每日星星備份／還原" style="background:rgba(255,255,255,.25);border:none;border-radius:50%;width:26px;height:26px;color:#fff;cursor:pointer;font-size:.85rem;margin-left:4px;flex-shrink:0;">🌟</button>
     <button onclick="openRestoreModal()" title="資料還原（緊急救援用）" style="background:rgba(255,255,255,.25);border:none;border-radius:50%;width:26px;height:26px;color:#fff;cursor:pointer;font-size:.85rem;margin-left:4px;flex-shrink:0;">🛟</button>
   </div>
   <div class="nav-row" id="navRow1"></div>
@@ -1095,6 +1096,27 @@
   </div>
 </div>
 
+
+<!-- ─────────────── 每日星星備份 MODAL ─────────────── -->
+<div class="modal-overlay" id="starSnapModal">
+  <div class="modal" style="max-width:560px;max-height:88vh;overflow-y:auto;">
+    <h3>🌟 每日星星備份</h3>
+    <div style="font-size:.78rem;color:#166534;background:#f0fdf4;border-radius:10px;padding:10px 12px;margin-bottom:12px;line-height:1.8;">
+      網站會自動記下每位同學的星星數：每天第一次打開網站一份，之後只要星星有變動，每隔 30 分鐘再存一份（同時存在雲端和這台電腦，最多留最近 80 份）。星星不見或變少時，在這裡點選一個時間，就能看到差別並還原。
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+      <div style="flex:1;font-size:.8rem;color:#475569;font-weight:700;">點選下面任一個時間，可以還原到那個時間的星星數：</div>
+      <button class="btn" style="background:#eff6ff;color:#0369a1;font-size:.78rem;" onclick="loadOldCloudBackups()">載入更早的舊備份</button>
+    </div>
+    <div id="starSnapList" style="max-height:200px;overflow-y:auto;margin-bottom:10px;"></div>
+    <div id="starSnapPreview" style="font-size:.82rem;margin-bottom:12px;"></div>
+    <div class="modal-btns">
+      <button class="btn btn-success" id="starSnapRestoreBtn" onclick="restoreStarSnap()" disabled>✅ 還原勾選的同學</button>
+      <button class="btn" style="background:#e2e8f0;color:#555;" onclick="closeModal('starSnapModal')">關閉</button>
+    </div>
+  </div>
+</div>
+
 <!-- ─────────────── BULK STAR RESTORE MODAL（星星補填）─────────────── -->
 <div class="modal-overlay" id="bulkRestoreModal">
   <div class="modal" style="max-width:530px;max-height:88vh;display:flex;flex-direction:column;">
@@ -1105,6 +1127,16 @@
     <div class="form-group" style="margin-bottom:10px;">
       <label>修改原因（選填）</label>
       <input type="text" id="bulkRestoreReason" placeholder="例：系統備份還原、手動補登…" style="border-radius:8px;border:1.5px solid #e2e8f0;padding:7px 10px;font-size:.85rem;width:100%;">
+    </div>
+    <div style="background:#fffbeb;border:1.5px solid #fde68a;border-radius:10px;padding:10px 12px;margin-bottom:10px;">
+      <div style="font-size:.8rem;font-weight:800;color:#92400e;margin-bottom:4px;">⚡ 快速輸入（學生回報星星數時用）</div>
+      <div style="font-size:.74rem;color:#78716c;margin-bottom:6px;line-height:1.6;">每行一位：座號 空格 星星數。例如 <code>1 35</code>、<code>2 28</code>（也可以用逗號或冒號隔開，可以只貼有回報的同學）。按「套入下方清單」後確認數字，再按最下面的「儲存修改」。</div>
+      <textarea id="bulkQuickText" placeholder="1 35&#10;2 28&#10;3 41" style="width:100%;min-height:90px;border:1.5px solid #e2e8f0;border-radius:8px;padding:8px;font-family:monospace;font-size:.82rem;"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+        <button class="btn" style="background:#f59e0b;color:#fff;font-size:.78rem;padding:6px 14px;" onclick="applyBulkQuickText()">⚡ 套入下方清單</button>
+        <button class="btn" style="background:#fff;border:1.5px solid #cbd5e1;color:#475569;font-size:.78rem;padding:6px 14px;" onclick="printStarReportSheet()">🖨 列印學生回報單</button>
+      </div>
+      <div id="bulkQuickMsg" style="font-size:.76rem;margin-top:6px;color:#475569;"></div>
     </div>
     <div style="font-size:.8rem;font-weight:700;color:#374151;margin-bottom:6px;">學生星星清單</div>
     <div id="bulkRestoreList" style="flex:1;overflow-y:auto;border:1px solid #e2e8f0;border-radius:10px;padding:8px;min-height:200px;max-height:400px;"></div>
@@ -1966,7 +1998,10 @@
   <div class="card" id="bombCard" style="margin-top:20px;padding:18px;background:linear-gradient(135deg,#1e293b,#334155);color:#fff;">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
       <div style="font-weight:900;font-size:1.05rem;">💣 炸彈倒數點名</div>
-      <button class="btn" id="bombMuteBtn" style="background:rgba(255,255,255,.18);color:#fff;font-size:.75rem;padding:5px 12px;" onclick="toggleBombMute()">🔔 音效開啟</button>
+      <div style="display:flex;gap:6px;">
+        <button class="btn" id="bombShowTimeBtn" style="background:rgba(255,255,255,.18);color:#fff;font-size:.75rem;padding:5px 12px;" onclick="toggleBombShowTime()">👁 看倒數時間</button>
+        <button class="btn" id="bombMuteBtn" style="background:rgba(255,255,255,.18);color:#fff;font-size:.75rem;padding:5px 12px;" onclick="toggleBombMute()">🔔 音效開啟</button>
+      </div>
     </div>
     <div style="font-size:.78rem;color:#cbd5e1;margin-bottom:12px;">自己設定倒數時間，炸彈爆炸的那一刻，會跳出被抽中的學生名字！會遵守上面「不重複抽選」的設定。適合課堂緊張時刻點名、限時搶答。</div>
     <div style="text-align:center;margin:8px 0 4px;">
@@ -1990,6 +2025,7 @@
       <button class="btn" style="background:#fff;color:#334155;font-weight:800;padding:8px 16px;" onclick="bombPause()">⏸ 暫停</button>
       <button class="btn" style="background:rgba(255,255,255,.2);color:#fff;font-weight:800;padding:8px 16px;" onclick="bombReset()">↺ 重設</button>
     </div>
+    <div id="bombRoster" style="margin-top:14px;border-top:1px solid rgba(255,255,255,.2);padding-top:10px;"></div>
   </div>
   <style>
     @keyframes bombShake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-4px) rotate(-6deg)}75%{transform:translateX(4px) rotate(6deg)}}
@@ -5228,6 +5264,7 @@ async function doSaveAll() {
       }
     } catch(e) { console.warn('自動備份失敗', e); }
   }
+  saveDailyStarSnapshot(false);
 }
 function downloadAllData() {
   const data = {
@@ -7736,10 +7773,15 @@ function clearReadingLog(){
 // ─── 幸運籤筒 ───
 
 // ─── 💣 炸彈倒數點名（抽籤筒頁面：時間到爆炸後揭曉學生名字）───
+let bombShowTime = (()=>{ try{ return localStorage.getItem('cls_bombShowTime')==='1'; }catch(e){ return false; } })();
+let bombBoomShown = false;
 let bombTotalSec = 60, bombRemain = 60, bombEndAt = 0, bombRunning = false, bombTimer = null, bombHolderName = '', bombMuted = false, bombLastTick = -1;
 function bombFmt(sec){ sec=Math.max(0,Math.ceil(sec)); return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'); }
 function bombRenderTime(){
-  const el=document.getElementById('bombTime'); if(el) el.textContent=bombFmt(bombRemain);
+  const el=document.getElementById('bombTime');
+  if(el && !bombBoomShown){
+    el.textContent = (bombShowTime || !bombRunning) ? bombFmt(bombRemain) : '??:??';
+  }
   const card=document.getElementById('bombCard'), em=document.getElementById('bombEmoji');
   const danger = bombRunning && bombRemain<=10;
   if(card) card.classList.toggle('bomb-danger', danger);
@@ -7769,17 +7811,20 @@ function bombBoomSound(){
 }
 function bombSetPreset(sec){
   if(bombRunning) return;
+  bombBoomShown=false; document.getElementById('bombCard').classList.remove('bomb-boom'); document.getElementById('bombEmoji').textContent='💣'; document.getElementById('bombEmoji').style.animation='none'; bombRenderHolder();
   bombTotalSec=bombRemain=sec;
   document.getElementById('bombMin').value=Math.floor(sec/60); document.getElementById('bombSec').value=sec%60;
   bombRenderTime();
 }
 function bombSetCustom(){
   if(bombRunning) return;
+  bombBoomShown=false; document.getElementById('bombCard').classList.remove('bomb-boom'); document.getElementById('bombEmoji').textContent='💣'; document.getElementById('bombEmoji').style.animation='none'; bombRenderHolder();
   const m=Math.max(0,parseInt(document.getElementById('bombMin').value)||0), s=Math.min(59,Math.max(0,parseInt(document.getElementById('bombSec').value)||0));
   bombTotalSec=bombRemain=Math.max(1,m*60+s); bombRenderTime();
 }
 function bombStart(){
   if(bombRunning) return;
+  bombBoomShown=false;
   if(bombRemain<=0) bombRemain=bombTotalSec;
   ensureCorrectionTimerAudioCtx();
   document.getElementById('bombCard').classList.remove('bomb-boom');
@@ -7801,6 +7846,7 @@ function bombPause(){
   clearInterval(bombTimer); bombRunning=false; bombRemain=Math.max(0,(bombEndAt-Date.now())/1000); bombRenderTime();
 }
 function bombReset(){
+  bombBoomShown=false;
   clearInterval(bombTimer); bombRunning=false; bombRemain=bombTotalSec;
   document.getElementById('bombCard').classList.remove('bomb-boom');
   document.getElementById('bombEmoji').textContent='💣'; document.getElementById('bombEmoji').style.animation='none';
@@ -7810,7 +7856,7 @@ function bombExplode(){
   clearInterval(bombTimer); bombRunning=false; bombRemain=0;
   document.getElementById('bombCard').classList.remove('bomb-danger'); document.getElementById('bombCard').classList.add('bomb-boom');
   const em=document.getElementById('bombEmoji'); em.textContent='💥'; em.style.animation='bombBoom .6s forwards';
-  document.getElementById('bombTime').textContent='BOOM!';
+  bombBoomShown=true; document.getElementById('bombTime').textContent='BOOM!';
   bombBoomSound();
   // 炸彈爆炸的瞬間才抽人（遵守不重複抽選設定，並跟上面的抽籤共用同一輪名單）
   let pool = students.slice();
@@ -7825,6 +7871,26 @@ function bombExplode(){
   h.innerHTML = `💥 炸到了！<div style="font-size:2.2rem;margin-top:4px;">${winner.seatNo?winner.seatNo+'號 ':''}${winner.name}</div>`;
   if(drawState.excludeMode && !drawState.drawnIds.includes(winner.id)) drawState.drawnIds.push(winner.id);
   save(); renderDrawState();
+}
+
+function toggleBombShowTime(){
+  bombShowTime=!bombShowTime;
+  try{ localStorage.setItem('cls_bombShowTime', bombShowTime?'1':'0'); }catch(e){}
+  const b=document.getElementById('bombShowTimeBtn'); if(b) b.textContent = bombShowTime ? '🙈 藏起倒數時間' : '👁 看倒數時間';
+  if(bombRunning) bombRenderTime();
+}
+function renderBombRoster(){
+  const box=document.getElementById('bombRoster'); if(!box) return;
+  const b=document.getElementById('bombShowTimeBtn'); if(b) b.textContent = bombShowTime ? '🙈 藏起倒數時間' : '👁 看倒數時間';
+  if(!drawState.excludeMode){ box.innerHTML='<div style="font-size:.78rem;color:#cbd5e1;">目前沒有開「不重複抽選」，所以不會記錄誰被抽過。上面勾選「不重複抽選」就會顯示名單。</div>'; return; }
+  const drawn=new Set(drawState.drawnIds.map(String));
+  const sorted=[...students].sort((x,y)=>parseInt(x.seatNo||99)-parseInt(y.seatNo||99));
+  const done=sorted.filter(s=>drawn.has(String(s.id))), left=sorted.filter(s=>!drawn.has(String(s.id)));
+  const chip=(s,c)=>`<span style="background:${c};color:#fff;border-radius:14px;padding:2px 9px;font-size:.74rem;font-weight:700;">${s.seatNo||''}號 ${s.name}</span>`;
+  box.innerHTML=`<div style="font-size:.8rem;font-weight:800;margin-bottom:6px;">✅ 這輪已被炸到／抽到（${done.length}／${sorted.length}）</div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;">${done.length?done.map(s=>chip(s,'#64748b')).join(''):'<span style="font-size:.76rem;color:#cbd5e1;">還沒有人</span>'}</div>
+    <div style="font-size:.8rem;font-weight:800;margin-bottom:6px;">⏳ 還沒輪到（${left.length} 位）</div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px;">${left.length?left.map(s=>chip(s,'#f59e0b')).join(''):'<span style="font-size:.76rem;color:#bbf7d0;">🎉 全班都輪過了，下一次會自動開始新的一輪</span>'}</div>`;
 }
 function toggleBombMute(){
   bombMuted=!bombMuted;
@@ -7999,6 +8065,150 @@ function renderCnBattle(){
   board.innerHTML = cnGroups().map(g=>`<span style="background:${g.color}22;color:#334155;border:2px solid ${g.color};border-radius:16px;padding:3px 12px;font-size:.8rem;font-weight:800;">${g.name}：${cnBattleState.scores[g.name]||0}</span>`).join('');
 }
 
+
+// ─── 🌟 星星備份歷史（每天第一次＋星星有變動時每 30 分鐘一份，可選任何一個時間點還原）───
+let starSnapSources = {};   // { id: { ts, total, savedAt, data:{studentId:{n,no,st,cp,sc}}, from, label } }
+let starSnapSelectedId = null;
+let starSnapRestoreData = null;
+let lastStarSnapCheck = 0;
+const STAR_HIST_GAP_MS = 30*60*1000;   // 兩份歷史備份至少間隔 30 分鐘
+const STAR_HIST_MAX = 80;              // 最多留最近 80 份
+function starSnapTodayKey(){ const d=new Date(); return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'); }
+function buildStarSnapshot(){
+  const o={}; let total=0, sig=[];
+  students.forEach(s=>{ o[s.id]={n:s.name,no:s.seatNo||'',st:s.stars||0,cp:s.chanceProgress||0,sc:s.spinChances||0}; total+=(s.stars||0); sig.push(s.id+':'+(s.stars||0)); });
+  return { total, data:o, sig:sig.join(',') };
+}
+function starSnapTimeLabel(v){
+  try{
+    if(v && v.ts){ const d=new Date(v.ts); return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+  }catch(e){}
+  return (v && v.savedAt) ? v.savedAt : '時間不明';
+}
+function readLocalStarHist(){ try{ const a=JSON.parse(localStorage.getItem('cls_starHist')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+async function saveDailyStarSnapshot(force){
+  try{
+    if(!students.length || (typeof rosterWasAutoSeeded!=='undefined' && rosterWasAutoSeeded)) return;
+    if(!force && Date.now()-lastStarSnapCheck < 60000) return; // 一分鐘最多檢查一次
+    lastStarSnapCheck = Date.now();
+    const { total, data, sig } = buildStarSnapshot();
+    if(total<=0) return;            // 全部歸零的狀態不當成備份
+    const now = Date.now();
+    const hist = readLocalStarHist();
+    const last = hist.length ? hist[hist.length-1] : null;
+    const sameDay = last && starSnapTodayKey()===(()=>{const d=new Date(last.ts);return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');})();
+    if(last){
+      if(last.sig===sig) return;                                   // 星星都沒變，不用再備份
+      if(total < last.total*0.5) { console.warn('星星總數比上一份備份少一半以上，不當成備份'); return; }
+      if(sameDay && now-last.ts < STAR_HIST_GAP_MS && !force) return; // 同一天、30 分鐘內不重複備份
+    }
+    const entry = { ts:now, total, sig, savedAt:new Date(now).toLocaleString('zh-TW'), data };
+    hist.push(entry);
+    try{ localStorage.setItem('cls_starHist', JSON.stringify(hist.slice(-STAR_HIST_MAX))); }catch(e){}
+    if(useCloud && db){
+      const base = db.ref('class306/starHistory');
+      await base.child(String(now)).set(entry);
+      // 只留最近 STAR_HIST_MAX 份
+      try{
+        const snap = await base.get(); const v = snap.exists()?snap.val():{};
+        const keys = Object.keys(v).sort();
+        for(const k of keys.slice(0, Math.max(0, keys.length-STAR_HIST_MAX))) await base.child(k).remove();
+      }catch(e){}
+    }
+  }catch(e){ console.warn('星星備份失敗', e); }
+}
+async function collectStarSnaps(){
+  starSnapSources = {};
+  readLocalStarHist().forEach(e=>{ starSnapSources['h'+e.ts]={...e,from:'本機'}; });
+  if(useCloud && db){
+    try{
+      const snap = await db.ref('class306/starHistory').get();
+      const v = snap.exists()? snap.val() : {};
+      Object.keys(v).forEach(k=>{ const e=v[k]; if(e&&e.data){ const id='h'+(e.ts||k); starSnapSources[id]={...e,from:(starSnapSources[id]?'雲端＋本機':'雲端')}; } });
+    }catch(e){ console.warn(e); }
+    // 較早之前那版「每天一份」的備份也一起列出
+    try{
+      const snap = await db.ref('class306/starSnapshots').get();
+      const v = snap.exists()? snap.val() : {};
+      Object.keys(v).forEach(k=>{ const e=v[k]; if(e&&e.data){ const id='d'+k; starSnapSources[id]={...e,ts:e.ts||Date.parse(k.slice(0,4)+'-'+k.slice(4,6)+'-'+k.slice(6)+'T23:59:00')||0,from:'雲端（當日最後一份）'}; } });
+    }catch(e){}
+  }
+}
+function renderStarSnapSelect(){
+  const box=document.getElementById('starSnapList'); if(!box) return;
+  const ids=Object.keys(starSnapSources).sort((a,b)=>(starSnapSources[b].ts||0)-(starSnapSources[a].ts||0));
+  if(!ids.length){ box.innerHTML='<div style="font-size:.82rem;color:#94a3b8;padding:8px;">還沒有備份（網站會在你開始使用之後自動存）</div>'; starSnapSelectedId=null; previewStarSnap(); return; }
+  if(!starSnapSelectedId || !starSnapSources[starSnapSelectedId]) starSnapSelectedId=ids[0];
+  box.innerHTML = ids.map(id=>{
+    const e=starSnapSources[id], sel=id===starSnapSelectedId;
+    return `<div onclick="selectStarSnap('${id}')" style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 10px;border-radius:8px;border:2px solid ${sel?'#16a34a':'#e2e8f0'};background:${sel?'#f0fdf4':'#fff'};margin-bottom:5px;">
+      <span style="font-weight:800;font-size:.85rem;">🕒 ${starSnapTimeLabel(e)}</span>
+      <span style="font-size:.78rem;color:#64748b;">總星星 ${e.total}　${e.from||''}</span></div>`;
+  }).join('');
+  previewStarSnap();
+}
+function selectStarSnap(id){ starSnapSelectedId=id; renderStarSnapSelect(); }
+async function openStarSnapModal(){
+  openModal('starSnapModal');
+  document.getElementById('starSnapPreview').textContent='讀取中…';
+  await saveDailyStarSnapshot(false);
+  await collectStarSnaps();
+  renderStarSnapSelect();
+}
+function previewStarSnap(){
+  const box=document.getElementById('starSnapPreview'), btn=document.getElementById('starSnapRestoreBtn');
+  starSnapRestoreData=null; btn.disabled=true;
+  const src=starSnapSources[starSnapSelectedId];
+  if(!src){ box.innerHTML=''; return; }
+  const rows=[];
+  Object.keys(src.data).forEach(id=>{
+    const b=src.data[id];
+    const s=students.find(x=>String(x.id)===String(id)) || students.find(x=>x.name===b.n);
+    if(!s) return;
+    rows.push({s,b,now:s.stars||0,then:b.st||0});
+  });
+  const diff=rows.filter(r=>r.now!==r.then);
+  starSnapRestoreData=diff;
+  box.innerHTML = `<div style="margin-bottom:6px;color:#475569;">🕒 還原到：<strong>${starSnapTimeLabel(src)}</strong></div><div style="margin-bottom:6px;">那時總星星 <strong>${src.total}</strong>，現在 <strong>${students.reduce((a,s)=>a+(s.stars||0),0)}</strong>。有 <strong>${diff.length}</strong> 位同學的星星數不一樣：</div>`+
+    (diff.length? `<div style="max-height:240px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:10px;padding:6px;">`+diff.map((r,i)=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 6px;font-size:.82rem;"><input type="checkbox" data-i="${i}" checked> <span style="min-width:90px;">${r.s.seatNo||''}號 ${r.s.name}</span><span style="color:#64748b;">現在 ${r.now}</span>→<strong style="color:${r.then>r.now?'#16a34a':'#dc2626'};">還原成 ${r.then}</strong></label>`).join('')+'</div>' : '<span style="color:#16a34a;">✅ 跟現在完全一樣，不需要還原</span>');
+  btn.disabled = diff.length===0;
+}
+function restoreStarSnap(){
+  if(!starSnapRestoreData) return;
+  const picks=[...document.querySelectorAll('#starSnapPreview input[type=checkbox]:checked')].map(c=>starSnapRestoreData[parseInt(c.dataset.i)]).filter(Boolean);
+  if(!picks.length){ toast('請先勾選要還原的同學'); return; }
+  const src=starSnapSources[starSnapSelectedId];
+  if(!confirm(`確定把 ${picks.length} 位同學的星星還原成「${starSnapTimeLabel(src)}」當時的數字嗎？\n\n每一位都會留一筆「從備份還原」的紀錄，之後還查得到。`)) return;
+  const changed=[];
+  picks.forEach(r=>{
+    const s=r.s, before=s.stars||0;
+    s.stars=r.then; s.chanceProgress=r.b.cp||0; s.spinChances=r.b.sc||0;
+    if(!Array.isArray(s.log)) s.log=[];
+    s.log.push({id:generateId(), reason:`從備份還原星星（${starSnapTimeLabel(src)}）`, amt:r.then-before, date:new Date().toLocaleDateString('zh-TW')});
+    changed.push(s);
+  });
+  saveStarsFor(changed); save(); renderStudents(); updateStats(); renderGrowthChart();
+  closeModal('starSnapModal');
+  toast(`🌟 已還原 ${changed.length} 位同學的星星`);
+}
+async function loadOldCloudBackups(){
+  if(!(useCloud && db)){ toast('目前沒有連上雲端'); return; }
+  const box=document.getElementById('starSnapPreview'); box.textContent='讀取舊備份中（可能要幾秒）…';
+  try{
+    const snap=await db.ref('class306/backups').get();
+    const v=snap.exists()?snap.val():{};
+    Object.keys(v).forEach(k=>{
+      const b=v[k]; if(!b||!b.students) return;
+      const arr=Array.isArray(b.students)?b.students:Object.values(b.students);
+      const data={}; let total=0;
+      arr.forEach(s=>{ if(!s||!s.name) return; data[s.id]={n:s.name,no:s.seatNo||'',st:s.stars||0,cp:s.chanceProgress||0,sc:s.spinChances||0}; total+=(s.stars||0); });
+      const id='o'+k;
+      if(!starSnapSources[id]) starSnapSources[id]={total,savedAt:b.savedAt,ts:Date.parse(k.slice(0,4)+'-'+k.slice(4,6)+'-'+k.slice(6)+'T12:00:00')||0,data,from:'舊版每日備份'};
+    });
+  }catch(e){ box.textContent='讀取失敗：'+e; return; }
+  renderStarSnapSelect();
+}
+
 let drawInProgress = false;
 function drawStudent(){
   if(drawInProgress) return;
@@ -8059,6 +8269,7 @@ function renderDrawState(){
   listEl.innerHTML = drawnStudents.length
     ? drawnStudents.map(s=>`<span style="background:#fef3c7;color:#92400e;border-radius:20px;padding:4px 10px;font-size:.78rem;font-weight:700;">${s.seatNo||''}號 ${s.name}</span>`).join('')
     : `<div style="font-size:.8rem;color:#cbd5e1;">還沒有人被抽過</div>`;
+  if(typeof renderBombRoster==='function') renderBombRoster();
 }
 
 // ─── 座位表 ───
@@ -11589,6 +11800,8 @@ async function initApp() {
 
   // 一定要隱藏載入畫面
   document.getElementById('loadingOverlay').style.display = 'none';
+  // 每天第一次打開網站就先存一份今天的星星快照（雲端＋本機）
+  setTimeout(()=>saveDailyStarSnapshot(true), 3000);
 
   // 如果剛才載入過程中偵測到雲端連線不穩，明確提醒老師（避免無聲無息地顯示舊資料或空白）
   if (cloudSyncHadIssue) {
