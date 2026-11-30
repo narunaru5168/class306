@@ -5508,6 +5508,7 @@ function showPage(name) {
   if(name==='correction') renderCorrectionTrackers();
   if(name==='weekly') { renderWeeklyTodoList(); renderReadingLogList(); }
   if(name==='chinese') renderChinese();
+  if(name==='seating') ensureDefaultFixedSeats();
   if(name==='seating' && students.length>=26){
     // 座位表是空的，或裡面記的學生編號跟目前名單對不上（看起來也是空的）時，自動套用手寫座位表
     const ids = new Set(students.map(s=>String(s.id)));
@@ -8062,6 +8063,38 @@ function renderDrawState(){
 
 // ─── 座位表 ───
 function seatKey(c,r){ return c+'-'+r; }
+// ─── 📌 座位固定：標記「座位固定」的學生，隨機排／男女交錯／拖曳都不會動到他 ───
+function pinFixedSeats(oldSeats, newSeats){
+  students.filter(st=>st.seatFixed).forEach(st=>{
+    const k0 = Object.keys(oldSeats).find(k=>oldSeats[k]===st.id);
+    if(!k0) return;
+    const kn = Object.keys(newSeats).find(k=>newSeats[k]===st.id);
+    if(kn===k0) return;
+    const occ = newSeats[k0];
+    if(kn!=null){ if(occ!=null) newSeats[kn]=occ; else delete newSeats[kn]; }
+    newSeats[k0] = st.id;
+  });
+  return newSeats;
+}
+function isSeatFixedKey(key){
+  const sid = seatingChart.seats[key];
+  const st = sid!=null ? students.find(x=>x.id===sid) : null;
+  return !!(st && st.seatFixed);
+}
+function columnHasFixedFrom(col,row){ // 這一排從第 row 個位子（含）往後有沒有固定座位的人
+  const n=(seatingChart.colSizes||[])[col]||0;
+  for(let r=row;r<n;r++){ if(isSeatFixedKey(seatKey(col,r))) return true; }
+  return false;
+}
+// 第一次打開座位表時，把蘇品瑄設成「座位固定」（之後老師自己改過就不會再被動到）
+function ensureDefaultFixedSeats(){
+  let changed=false;
+  students.forEach(st=>{
+    if(st.name==='蘇品瑄' && st.seatFixed===undefined){ st.seatFixed=true; changed=true; }
+  });
+  if(changed){ save(); }
+}
+
 // ─── 📝 手寫座位表（2026/11/30 老師拍照）───
 // 照片由左到右是 六、五、四、三、二、一 排；每排由上到下（上＝靠黑板）的座號：
 const HANDWRITTEN_SEATING = {
@@ -8091,6 +8124,7 @@ function applyHandwrittenSeating(silent){
   if(!silent && hasSeats && !confirm('目前座位表已經有安排，要換成手寫座位表嗎？（之後可以按「↩️ 還原上一次調整」換回來）')) return;
   snapshotSeatingForUndo();
   seatingChart = { colSizes, seats };
+  ensureDefaultFixedSeats();
   save(); renderSeatingChart();
   toast(missing.length ? `📝 已套用手寫座位表，但座號 ${missing.join('、')} 在名單裡找不到` : '📝 已套用手寫座位表（共 26 人）');
 }
@@ -8273,6 +8307,8 @@ function moveSeatStudent(sourceKey, targetKey){
   const [sc, sr] = sourceKey.split('-').map(Number);
   const [tc, tr] = targetKey.split('-').map(Number);
   const targetOccupant = seatingChart.seats[targetKey];
+  if(isSeatFixedKey(sourceKey) || isSeatFixedKey(targetKey)){ toast('📌 固定座位的同學不能被移動或互換'); return; }
+  if(sc!==tc && (columnHasFixedFrom(sc,sr+1) || columnHasFixedFrom(tc,tr))){ toast('📌 這樣搬會讓固定座位的同學跟著位移，請改用互換位子'); return; }
   if(targetOccupant!=null){
     // 目標已經有人——直接互換兩個人的位子，兩排人數都不變
     snapshotSeatingForUndo();
@@ -8371,6 +8407,7 @@ function handleSeatPointerDown(e, key){
   if(e.pointerType==='mouse' && e.button!==0) return; // 滑鼠只認左鍵
   const sid = seatingChart.seats[key];
   if(sid==null) return; // 空位沒有人可以拖
+  if(isSeatFixedKey(key)){ toast('📌 這位同學的座位已固定，不能移動'); return; }
   seatPointerDrag = { sourceKind:'seat', sourceKey:key, studentId:sid, startX:e.clientX, startY:e.clientY, dragging:false };
 }
 function handleUnplacedPointerDown(e, studentId){
@@ -8655,6 +8692,7 @@ function shuffleSeating(){
       idx++;
     }
   });
+  pinFixedSeats(seatingChart.seats, newSeats);
   seatingChart.seats = newSeats;
   save(); renderSeatingChart();
   toast('🎲 已重新隨機排座位！');
@@ -8688,6 +8726,7 @@ function shuffleSeatingByGender(){
       else if(bi<boys.length) newSeats[key]=boys[bi++].id;
     }
   });
+  pinFixedSeats(seatingChart.seats, newSeats);
   seatingChart.seats = newSeats;
   save(); renderSeatingChart();
   toast('🚻 已用男女交錯方式重新排座位！');
