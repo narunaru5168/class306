@@ -1026,6 +1026,8 @@
     <button onclick="location.href='vote.html'" style="background:rgba(255,255,255,.32);font-weight:800;">🗳️ 投票箱</button>
     <button onclick="location.href='wordgame.html'" style="background:rgba(255,255,255,.32);font-weight:800;">🐍 語詞貪食蛇</button>
     <button onclick="location.href='mathgame.html'" style="background:rgba(255,255,255,.32);font-weight:800;">🔢 數學遊戲</button>
+    <button onclick="location.href='social-game.html'" style="background:rgba(255,255,255,.32);font-weight:800;">🏛️ 社會闖關</button>
+    <button onclick="location.href='quiet.html'" style="background:rgba(255,255,255,.32);font-weight:800;">🐻 靜悄悄挑戰</button>
   </div>
 </header>
 
@@ -1959,6 +1961,120 @@
     <button class="btn" style="background:#fee2e2;color:#dc2626;font-size:.78rem;padding:6px 14px;" onclick="resetDrawRound()">🔄 重新開始一輪</button>
   </div>
   <div id="drawnList" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+
+  <!-- 💣 炸彈倒數點名 -->
+  <div class="card" id="bombCard" style="margin-top:20px;padding:18px;background:linear-gradient(135deg,#1e293b,#334155);color:#fff;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+      <div style="font-weight:900;font-size:1.05rem;">💣 炸彈倒數點名</div>
+      <button class="btn" id="bombMuteBtn" style="background:rgba(255,255,255,.18);color:#fff;font-size:.75rem;padding:5px 12px;" onclick="toggleBombMute()">🔔 音效開啟</button>
+    </div>
+    <div style="font-size:.78rem;color:#cbd5e1;margin-bottom:12px;">自己設定倒數時間，炸彈爆炸的那一刻，會跳出被抽中的學生名字！會遵守上面「不重複抽選」的設定。適合課堂緊張時刻點名、限時搶答。</div>
+    <div style="text-align:center;margin:8px 0 4px;">
+      <div id="bombEmoji" style="font-size:4.6rem;display:inline-block;transition:transform .1s;">💣</div>
+      <div id="bombTime" style="font-size:3rem;font-weight:900;font-family:'Courier New',monospace;letter-spacing:2px;">01:00</div>
+      <div id="bombHolder" style="min-height:44px;font-weight:900;font-size:1.3rem;color:#fde68a;">💣 按下開始，看炸彈炸到誰！</div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0;">
+      <button class="btn" style="background:rgba(255,255,255,.18);color:#fff;padding:5px 12px;font-size:.78rem;" onclick="bombSetPreset(30)">30秒</button>
+      <button class="btn" style="background:rgba(255,255,255,.18);color:#fff;padding:5px 12px;font-size:.78rem;" onclick="bombSetPreset(60)">1分</button>
+      <button class="btn" style="background:rgba(255,255,255,.18);color:#fff;padding:5px 12px;font-size:.78rem;" onclick="bombSetPreset(120)">2分</button>
+      <button class="btn" style="background:rgba(255,255,255,.18);color:#fff;padding:5px 12px;font-size:.78rem;" onclick="bombSetPreset(180)">3分</button>
+      <button class="btn" style="background:rgba(255,255,255,.18);color:#fff;padding:5px 12px;font-size:.78rem;" onclick="bombSetPreset(300)">5分</button>
+      <span style="display:inline-flex;align-items:center;gap:4px;font-size:.8rem;">自訂
+        <input type="number" id="bombMin" min="0" max="60" value="1" style="width:52px;text-align:center;border-radius:8px;border:none;padding:4px;color:#333;font-weight:700;" onchange="bombSetCustom()"> 分
+        <input type="number" id="bombSec" min="0" max="59" value="0" style="width:52px;text-align:center;border-radius:8px;border:none;padding:4px;color:#333;font-weight:700;" onchange="bombSetCustom()"> 秒
+      </span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+      <button class="btn" style="background:#22c55e;color:#fff;font-weight:800;padding:8px 20px;" onclick="bombStart()">▶ 開始</button>
+      <button class="btn" style="background:#fff;color:#334155;font-weight:800;padding:8px 16px;" onclick="bombPause()">⏸ 暫停</button>
+      <button class="btn" style="background:rgba(255,255,255,.2);color:#fff;font-weight:800;padding:8px 16px;" onclick="bombReset()">↺ 重設</button>
+    </div>
+  </div>
+  <style>
+    @keyframes bombShake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-4px) rotate(-6deg)}75%{transform:translateX(4px) rotate(6deg)}}
+    @keyframes bombBoom{0%{transform:scale(.6);opacity:0}30%{transform:scale(1.9);opacity:1}100%{transform:scale(1.3);opacity:.9}}
+    #bombCard.bomb-danger{box-shadow:0 0 0 3px #ef4444 inset;}
+    #bombCard.bomb-boom{background:linear-gradient(135deg,#7f1d1d,#b91c1c);}
+  </style>
+</div>
+
+<!-- ─────────────── 國語課堂 ─────────────── -->
+<div id="page-chinese" class="page">
+  <div style="display:flex;align-items:center;margin-bottom:6px;"><span class="section-title" style="margin-bottom:0;">📖 國語課堂</span></div>
+  <div style="font-size:.85rem;color:#94a3b8;margin-bottom:14px;">週一到週四有國語課、週五沒有，但作業一起出。每個環節都有倒數時間，時間到就停，發言不再拖長。</div>
+
+  <div class="card" style="padding:14px;margin-bottom:14px;">
+    <div style="font-weight:800;margin-bottom:8px;">📅 本週國語作業分配</div>
+    <div id="cnWeekTable" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;"></div>
+  </div>
+
+  <div class="card" style="padding:16px;margin-bottom:14px;background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <div style="font-weight:900;">⏱ 課堂倒數計時</div>
+      <div id="cnTimerLabel" style="font-size:.85rem;opacity:.9;">還沒開始</div>
+    </div>
+    <div id="cnTimerDisplay" style="font-size:3.4rem;font-weight:900;font-family:'Courier New',monospace;text-align:center;letter-spacing:2px;margin:6px 0;">00:00</div>
+    <div id="cnTimerMsg" style="text-align:center;min-height:24px;font-weight:800;color:#fef08a;"></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px 0;">
+      <button class="btn" style="background:rgba(255,255,255,.22);color:#fff;padding:5px 12px;font-size:.8rem;" onclick="cnTimerSet(15,'限時發言')">15秒</button>
+      <button class="btn" style="background:rgba(255,255,255,.22);color:#fff;padding:5px 12px;font-size:.8rem;" onclick="cnTimerSet(30,'限時發言')">30秒</button>
+      <button class="btn" style="background:rgba(255,255,255,.22);color:#fff;padding:5px 12px;font-size:.8rem;" onclick="cnTimerSet(60,'1分鐘')">1分</button>
+      <button class="btn" style="background:rgba(255,255,255,.22);color:#fff;padding:5px 12px;font-size:.8rem;" onclick="cnTimerSet(180,'3分鐘')">3分</button>
+      <button class="btn" style="background:rgba(255,255,255,.22);color:#fff;padding:5px 12px;font-size:.8rem;" onclick="cnTimerSet(300,'5分鐘')">5分</button>
+      <button class="btn" style="background:rgba(255,255,255,.22);color:#fff;padding:5px 12px;font-size:.8rem;" onclick="cnTimerSet(600,'10分鐘')">10分</button>
+      <span style="font-size:.8rem;display:inline-flex;align-items:center;gap:4px;">自訂 <input type="number" id="cnCustomSec" min="5" max="3600" value="45" style="width:60px;text-align:center;border-radius:8px;border:none;padding:4px;color:#333;font-weight:700;"> 秒
+        <button class="btn" style="background:#fff;color:#0f766e;padding:4px 10px;font-size:.78rem;" onclick="cnTimerSet(parseInt(document.getElementById('cnCustomSec').value)||45,'自訂')">設定</button></span>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn" style="background:#fff;color:#0f766e;font-weight:800;padding:8px 20px;" onclick="cnTimerStart()">▶ 開始</button>
+      <button class="btn" style="background:#fff;color:#0f766e;font-weight:800;padding:8px 16px;" onclick="cnTimerPause()">⏸ 暫停</button>
+      <button class="btn" style="background:rgba(255,255,255,.22);color:#fff;font-weight:800;padding:8px 16px;" onclick="cnTimerReset()">↺ 重設</button>
+    </div>
+  </div>
+
+  <div class="card" style="padding:16px;margin-bottom:14px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+      <div style="font-weight:800;">🗓 今天的上課流程</div>
+      <div id="cnDayTabs" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+    </div>
+    <div id="cnFlow"></div>
+  </div>
+
+  <div class="card" style="padding:16px;margin-bottom:14px;">
+    <div style="font-weight:800;margin-bottom:4px;">🎤 限時發言：抽人＋倒數</div>
+    <div style="font-size:.78rem;color:#94a3b8;margin-bottom:10px;">按「抽人」會抽一位同學並自動開始倒數，時間到就請他停止，換下一位。跟抽籤筒共用「不重複抽選」的名單。</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+      <label style="font-size:.82rem;">每人限時</label>
+      <select id="cnSpeakSec" style="border-radius:8px;border:1px solid #e2e8f0;padding:5px;font-weight:700;">
+        <option value="10">10 秒</option><option value="15">15 秒</option><option value="20" selected>20 秒</option><option value="30">30 秒</option><option value="45">45 秒</option><option value="60">60 秒</option>
+      </select>
+      <button class="btn" style="background:#0f766e;color:#fff;font-weight:800;padding:8px 18px;" onclick="cnDrawSpeaker()">🎲 抽人並開始倒數</button>
+    </div>
+    <div id="cnSpeaker" style="font-size:1.8rem;font-weight:900;text-align:center;min-height:48px;color:#0f766e;"></div>
+    <div style="font-size:.78rem;color:#94a3b8;text-align:center;">發言小規則：每個語詞只請 3 位同學說，其他人用手勢（比讚＝同意）或同桌輕聲說。</div>
+  </div>
+
+  <div class="card" style="padding:16px;margin-bottom:14px;">
+    <div style="font-weight:800;margin-bottom:4px;">⚔️ 組別對戰</div>
+    <div style="font-size:.78rem;color:#94a3b8;margin-bottom:10px;">抽籤抽出兩組對戰，限時內搶答，時間到就結束。每回合勝方按 +1。</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <button class="btn" style="background:#7c3aed;color:#fff;font-weight:800;padding:8px 16px;" onclick="cnDrawBattle()">🎲 抽兩組對戰</button>
+      <select id="cnBattleSec" style="border-radius:8px;border:1px solid #e2e8f0;padding:5px;font-weight:700;">
+        <option value="60">限時 1 分</option><option value="120" selected>限時 2 分</option><option value="180">限時 3 分</option><option value="300">限時 5 分</option>
+      </select>
+      <button class="btn" style="background:#fee2e2;color:#dc2626;padding:8px 14px;font-size:.8rem;" onclick="cnBattleReset()">🔄 分數歸零</button>
+    </div>
+    <div id="cnBattle" style="text-align:center;"></div>
+    <div id="cnBattleBoard" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px;"></div>
+  </div>
+
+  <div class="card" style="padding:16px;">
+    <div style="font-weight:800;margin-bottom:4px;">🎮 好記又好玩的活動菜單</div>
+    <div style="font-size:.78rem;color:#94a3b8;margin-bottom:10px;">依用途挑一個，點「⏱」就把計時設好。</div>
+    <div id="cnActFilter" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;"></div>
+    <div id="cnActs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;"></div>
+  </div>
 </div>
 
 <!-- ─────────────── SEATING CHART ─────────────── -->
@@ -1976,6 +2092,7 @@
       <button class="btn" style="background:#fff;border:2px solid #cbd5e1;color:#555;font-size:.82rem;padding:8px 16px;" onclick="openSeatingSizeModal()">📐 調整座位表大小</button>
       <button class="btn" style="background:#ecfdf5;border:2px solid #10b981;color:#047857;font-size:.82rem;padding:8px 16px;" onclick="rotateSeatingMonthly()">🔁 每月輪動</button>
       <button class="btn" style="background:#eff6ff;border:2px solid #3b82f6;color:#1d4ed8;font-size:.82rem;padding:8px 16px;" onclick="rotateSeatingMonthlyBackward()">🔁 往後輪動</button>
+      <button class="btn" style="background:#fef3c7;border:2px solid #f59e0b;color:#92400e;font-size:.82rem;padding:8px 16px;" onclick="applyHandwrittenSeating(false)">📝 套用手寫座位表（11/30）</button>
       <button class="btn" style="background:#fee2e2;color:#dc2626;font-size:.82rem;padding:8px 16px;" onclick="clearAllSeating()">🗑 全部清空</button>
       <button class="btn" style="background:#fff;border:2px solid #94a3b8;color:#475569;font-size:.82rem;padding:8px 16px;" onclick="undoSeatingChange()">↩️ 還原上一次調整</button>
     </div>
@@ -4937,11 +5054,11 @@ let readingLogMoodSelected = '😊';
 let currentPageName = 'home';
 let navLabels = {};
 const NAV_KEYS_ROW1 = ['home','students','grades','missions','reward','rank'];
-const NAV_KEYS_ROW2 = ['weekly','correction','draw','seating','cleaning','classjob','teachingplan','mutualaid','officers','classfund','essay','poster','sentences','exitticket'];
+const NAV_KEYS_ROW2 = ['weekly','chinese','correction','draw','seating','cleaning','classjob','teachingplan','mutualaid','officers','classfund','essay','poster','sentences'];
 const NAV_DEFAULTS = {
   home:'🏕️ 冒險基地', students:'🐾 夥伴名冊', grades:'📜 成長紀錄',
   missions:'⚔️ 成長試煉', reward:'✨ 潛能抽選', rank:'🏆 獵人排名',
-  weekly:'📅 本週事項', correction:'📝 任務追蹤', draw:'🎯 抽籤筒', seating:'🪑 座位表', cleaning:'🧹 打掃工作', classjob:'🏷️ 班級分工', teachingplan:'📋 教學進度', mutualaid:'🤝 互助小組', officers:'🎗️ 班級幹部', classfund:'💰 班費收支', essay:'✍️ 作文批改', poster:'🪧 海報派任', sentences:'💬 造句展示', exitticket:'🎫 出場券升級'
+  weekly:'📅 本週事項', chinese:'📖 國語課堂', correction:'📝 任務追蹤', draw:'🎯 抽籤筒', seating:'🪑 座位表', cleaning:'🧹 打掃工作', classjob:'🏷️ 班級分工', teachingplan:'📋 教學進度', mutualaid:'🤝 互助小組', officers:'🎗️ 班級幹部', classfund:'💰 班費收支', essay:'✍️ 作文批改', poster:'🪧 海報派任', sentences:'💬 造句展示'
 };
 const SITE_TITLE_DEFAULT = '🐾 成長獵人訓練所';
 let siteTitle = SITE_TITLE_DEFAULT;
@@ -5390,7 +5507,14 @@ function showPage(name) {
   if(name==='missions') renderMissions();
   if(name==='correction') renderCorrectionTrackers();
   if(name==='weekly') { renderWeeklyTodoList(); renderReadingLogList(); }
-  if(name==='draw') renderDrawState();
+  if(name==='chinese') renderChinese();
+  if(name==='seating' && students.length>=26){
+    // 座位表是空的，或裡面記的學生編號跟目前名單對不上（看起來也是空的）時，自動套用手寫座位表
+    const ids = new Set(students.map(s=>String(s.id)));
+    const validPlaced = Object.values(seatingChart.seats||{}).filter(v=>ids.has(String(v))).length;
+    if(validPlaced===0) applyHandwrittenSeating(true);
+  }
+  if(name==='draw'){ renderDrawState(); renderBombChips(); bombRenderTime(); }
   if(name==='seating') renderSeatingChart();
   if(name==='cleaning') renderCleaningZones();
   if(name==='classjob') renderClassJobs();
@@ -7609,6 +7733,271 @@ function clearReadingLog(){
 }
 
 // ─── 幸運籤筒 ───
+
+// ─── 💣 炸彈倒數點名（抽籤筒頁面：時間到爆炸後揭曉學生名字）───
+let bombTotalSec = 60, bombRemain = 60, bombEndAt = 0, bombRunning = false, bombTimer = null, bombHolderName = '', bombMuted = false, bombLastTick = -1;
+function bombFmt(sec){ sec=Math.max(0,Math.ceil(sec)); return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'); }
+function bombRenderTime(){
+  const el=document.getElementById('bombTime'); if(el) el.textContent=bombFmt(bombRemain);
+  const card=document.getElementById('bombCard'), em=document.getElementById('bombEmoji');
+  const danger = bombRunning && bombRemain<=10;
+  if(card) card.classList.toggle('bomb-danger', danger);
+  if(em){ em.style.animation = bombRunning ? `bombShake ${danger?0.18:0.6}s infinite` : 'none'; }
+}
+function bombRenderHolder(){
+  const h=document.getElementById('bombHolder');
+  if(h) h.textContent = '💣 按下開始，看炸彈炸到誰！';
+}
+function renderBombChips(){}
+function bombBeep(freq,dur,vol){
+  if(bombMuted) return;
+  const ctx = (typeof ensureCorrectionTimerAudioCtx==='function') ? ensureCorrectionTimerAudioCtx() : null;
+  if(!ctx) return;
+  const t0=ctx.currentTime, o=ctx.createOscillator(), g=ctx.createGain();
+  o.type='square'; o.frequency.value=freq;
+  g.gain.setValueAtTime(vol||0.2,t0); g.gain.linearRampToValueAtTime(0,t0+dur);
+  o.connect(g); g.connect(ctx.destination); o.start(t0); o.stop(t0+dur+0.02);
+}
+function bombBoomSound(){
+  if(bombMuted) return;
+  const ctx = ensureCorrectionTimerAudioCtx(); if(!ctx) return;
+  const t0=ctx.currentTime, len=ctx.sampleRate*0.9, buf=ctx.createBuffer(1,len,ctx.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);
+  const src=ctx.createBufferSource(); src.buffer=buf;
+  const g=ctx.createGain(); g.gain.value=0.7; src.connect(g); g.connect(ctx.destination); src.start(t0);
+}
+function bombSetPreset(sec){
+  if(bombRunning) return;
+  bombTotalSec=bombRemain=sec;
+  document.getElementById('bombMin').value=Math.floor(sec/60); document.getElementById('bombSec').value=sec%60;
+  bombRenderTime();
+}
+function bombSetCustom(){
+  if(bombRunning) return;
+  const m=Math.max(0,parseInt(document.getElementById('bombMin').value)||0), s=Math.min(59,Math.max(0,parseInt(document.getElementById('bombSec').value)||0));
+  bombTotalSec=bombRemain=Math.max(1,m*60+s); bombRenderTime();
+}
+function bombStart(){
+  if(bombRunning) return;
+  if(bombRemain<=0) bombRemain=bombTotalSec;
+  ensureCorrectionTimerAudioCtx();
+  document.getElementById('bombCard').classList.remove('bomb-boom');
+  document.getElementById('bombEmoji').textContent='💣';
+  bombHolderName='';
+  document.getElementById('bombHolder').textContent='🔥 滴答滴答…';
+  bombRunning=true; bombEndAt=Date.now()+bombRemain*1000; bombLastTick=-1;
+  bombTimer=setInterval(bombTick,100); bombRenderTime();
+}
+function bombTick(){
+  bombRemain=Math.max(0,(bombEndAt-Date.now())/1000);
+  const whole=Math.ceil(bombRemain);
+  if(whole<=5 && whole>0 && whole!==bombLastTick){ bombLastTick=whole; bombBeep(whole<=2?1200:900,0.12,0.25); }
+  bombRenderTime();
+  if(bombRemain<=0) bombExplode();
+}
+function bombPause(){
+  if(!bombRunning) return;
+  clearInterval(bombTimer); bombRunning=false; bombRemain=Math.max(0,(bombEndAt-Date.now())/1000); bombRenderTime();
+}
+function bombReset(){
+  clearInterval(bombTimer); bombRunning=false; bombRemain=bombTotalSec;
+  document.getElementById('bombCard').classList.remove('bomb-boom');
+  document.getElementById('bombEmoji').textContent='💣'; document.getElementById('bombEmoji').style.animation='none';
+  bombHolderName=''; bombRenderHolder(); bombRenderTime();
+}
+function bombExplode(){
+  clearInterval(bombTimer); bombRunning=false; bombRemain=0;
+  document.getElementById('bombCard').classList.remove('bomb-danger'); document.getElementById('bombCard').classList.add('bomb-boom');
+  const em=document.getElementById('bombEmoji'); em.textContent='💥'; em.style.animation='bombBoom .6s forwards';
+  document.getElementById('bombTime').textContent='BOOM!';
+  bombBoomSound();
+  // 炸彈爆炸的瞬間才抽人（遵守不重複抽選設定，並跟上面的抽籤共用同一輪名單）
+  let pool = students.slice();
+  if(drawState.excludeMode){
+    pool = students.filter(s=>!drawState.drawnIds.includes(s.id));
+    if(!pool.length){ drawState.drawnIds=[]; pool=students.slice(); toast('🔄 這一輪大家都被抽過了，自動開始新的一輪'); }
+  }
+  const h=document.getElementById('bombHolder');
+  if(!pool.length){ h.textContent='💥 BOOM！（名單是空的）'; return; }
+  const winner = pool[Math.floor(Math.random()*pool.length)];
+  bombHolderName = winner.name;
+  h.innerHTML = `💥 炸到了！<div style="font-size:2.2rem;margin-top:4px;">${winner.seatNo?winner.seatNo+'號 ':''}${winner.name}</div>`;
+  if(drawState.excludeMode && !drawState.drawnIds.includes(winner.id)) drawState.drawnIds.push(winner.id);
+  save(); renderDrawState();
+}
+function toggleBombMute(){
+  bombMuted=!bombMuted;
+  document.getElementById('bombMuteBtn').textContent = bombMuted ? '🔕 音效關閉' : '🔔 音效開啟';
+}
+
+
+// ─── 📖 國語課堂 ───
+const CN_WEEK = [
+  {d:1,name:'週一',cls:true, hw:'甲乙本・生字'},
+  {d:2,name:'週二',cls:true, hw:'甲乙本・語詞'},
+  {d:3,name:'週三',cls:true, hw:'造詞＋造句'},
+  {d:4,name:'週四',cls:true, hw:'國語作業簿'},
+  {d:5,name:'週五',cls:false,hw:'國語習作（無國語課，作業一起出）'},
+];
+// 每天 40 分鐘一節；min 是建議分鐘數，可以直接改
+const CN_FLOW = {
+  1:[{t:'課文小問題暖身',m:4,n:'老師丟 2–3 個跟課文有關的問題（看標題、看插圖猜內容），只請 2 位回答'},
+     {t:'生字・第一批（約 7–8 字）',m:14,n:'分批教：每個字「看→比空書→說部件→造 1 個詞」，不要一次全教完'},
+     {t:'開始讀課文',m:8,n:'老師範讀→全班跟讀→分組輪讀'},
+     {t:'造詞限時發言',m:10,n:'抽人＋倒數，每人 20 秒，時間到就停'},
+     {t:'收尾＋交代今天作業',m:4,n:'今天：甲乙本生字'}],
+  2:[{t:'語詞預習（課堂練習自己找答案）',m:8,n:'學生先自己查找語詞意思，老師巡堂'},
+     {t:'生字・第二批（約 7–8 字）',m:12,n:'同週一的方式'},
+     {t:'語詞解釋',m:8,n:'只請 3 位說，其他人比讚或同桌說'},
+     {t:'組別對戰',m:10,n:'抽兩組對戰，限時搶答語詞或生字，時間到就結束'},
+     {t:'收尾＋交代今天作業',m:2,n:'今天：甲乙本語詞'}],
+  3:[{t:'課文理解',m:8,n:'用 3 個問題確認懂課文'},
+     {t:'修辭',m:6,n:'找出課文裡的修辭，只講 1–2 個重點'},
+     {t:'造詞造句教學（有條件版）',m:12,n:'一次 5–8 個語詞，先示範 1 句再讓學生寫'},
+     {t:'造詞限時發言（炸彈點名也可）',m:10,n:'抽人＋倒數，時間到停'},
+     {t:'收尾＋交代今天作業',m:4,n:'今天：造詞＋造句'}],
+  4:[{t:'課堂練習重點',m:12,n:'只講最重要的題型'},
+     {t:'國語作業簿',m:16,n:'限時完成，邊寫邊巡堂'},
+     {t:'組別對戰複習',m:8,n:'抽組別對戰本週的生字語詞'},
+     {t:'收尾＋提醒週五習作',m:4,n:'週五沒有國語課，習作請在家完成'}],
+  5:[{t:'今天沒有國語課',m:0,n:'習作在家完成；也可以用上面的活動做 5 分鐘複習'}],
+};
+const CN_ACTS = [
+  {tag:'生字',t:'空中比畫',sec:60,d:'老師唸部件口訣，全班用手指在空中或桌上寫字。動手記得牢。'},
+  {tag:'生字',t:'部件拆拆樂',sec:90,d:'把生字拆成部件編順口溜，例如「言＋青＝請」。全班一起唸，再請 1 組上台說。'},
+  {tag:'生字',t:'快閃字卡',sec:15,d:'閃出字卡，搶先唸出並說一個詞。每張限 15 秒，下一張。'},
+  {tag:'生字',t:'小圖記字',sec:60,d:'每個生字畫 1 分鐘小圖聯想（很適合愛畫畫的同學），貼在黑板角落。'},
+  {tag:'語詞',t:'比手畫腳猜語詞',sec:30,d:'抽人比動作，其他人猜語詞，30 秒內猜出加分。'},
+  {tag:'語詞',t:'語詞賓果',sec:240,d:'學生把語詞填進 3×3 格，老師唸解釋，連成線就喊賓果。'},
+  {tag:'語詞',t:'同桌互考',sec:60,d:'同桌互相唸解釋、說語詞，1 分鐘換人，不需要全班等。'},
+  {tag:'造詞',t:'造詞接龍',sec:10,d:'用上一個詞的最後一個字接龍，每人 10 秒，接不出來就換人。'},
+  {tag:'造詞',t:'三秒搶答',sec:5,d:'每人只能說 1 個詞、5 秒內，說過的不能重複。控制發言時間最有效。'},
+  {tag:'造詞',t:'我是小老師',sec:30,d:'抽人上台教同組一個字或詞，限時 30 秒。'},
+  {tag:'造句',t:'條件卡造句',sec:180,d:'抽「必須用的語詞＋地點／人物」條件，3 分鐘寫一句。對應有條件版造句。'},
+  {tag:'造句',t:'接力造句',sec:120,d:'一組四人一人寫一段、傳給下一位，限時 2 分鐘，最後上台朗讀。'},
+];
+let cnDay = (()=>{ const w=new Date().getDay(); return (w>=1&&w<=5)?w:1; })();
+let cnActFilter = '全部';
+let cnTotal = 0, cnRemain = 0, cnEndAt = 0, cnRunning = false, cnTimerId = null, cnLastBeep = -1;
+let cnBattleState = { a:null, b:null, scores:{} };
+try{ const bs=JSON.parse(localStorage.getItem('cls_cnBattleScores')||'null'); if(bs) cnBattleState.scores=bs; }catch(e){}
+
+function cnFmt(sec){ sec=Math.max(0,Math.ceil(sec)); return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'); }
+function cnTimerRender(){
+  const el=document.getElementById('cnTimerDisplay'); if(el) el.textContent=cnFmt(cnRemain);
+  if(el) el.style.color = (cnRunning && cnRemain<=5) ? '#fecaca' : '#fff';
+}
+function cnTimerSet(sec,label){
+  if(cnRunning) cnTimerPause();
+  cnTotal=cnRemain=Math.max(1,sec);
+  document.getElementById('cnTimerLabel').textContent = label||'';
+  document.getElementById('cnTimerMsg').textContent='';
+  cnTimerRender();
+}
+function cnTimerStart(){
+  if(cnRunning) return;
+  if(cnRemain<=0){ if(cnTotal<=0) return; cnRemain=cnTotal; }
+  if(typeof ensureCorrectionTimerAudioCtx==='function') ensureCorrectionTimerAudioCtx();
+  document.getElementById('cnTimerMsg').textContent='';
+  cnRunning=true; cnEndAt=Date.now()+cnRemain*1000; cnLastBeep=-1;
+  cnTimerId=setInterval(cnTick,100);
+}
+function cnTick(){
+  cnRemain=Math.max(0,(cnEndAt-Date.now())/1000);
+  const w=Math.ceil(cnRemain);
+  if(w<=3 && w>0 && w!==cnLastBeep){ cnLastBeep=w; if(typeof bombBeep==='function') bombBeep(900,0.1,0.2); }
+  cnTimerRender();
+  if(cnRemain<=0){
+    clearInterval(cnTimerId); cnRunning=false;
+    document.getElementById('cnTimerMsg').textContent='⏰ 時間到！請停止，換下一位／下一步';
+    if(typeof playCorrectionTimerAlarm==='function') playCorrectionTimerAlarm();
+  }
+}
+function cnTimerPause(){
+  if(!cnRunning) return;
+  clearInterval(cnTimerId); cnRunning=false; cnRemain=Math.max(0,(cnEndAt-Date.now())/1000); cnTimerRender();
+}
+function cnTimerReset(){
+  clearInterval(cnTimerId); cnRunning=false; cnRemain=cnTotal;
+  document.getElementById('cnTimerMsg').textContent=''; cnTimerRender();
+}
+
+function renderChineseWeek(){
+  const box=document.getElementById('cnWeekTable'); if(!box) return;
+  box.innerHTML = CN_WEEK.map(w=>`<div style="border-radius:10px;padding:8px 6px;text-align:center;background:${w.d===cnDay?'#ccfbf1':'#f8fafc'};border:2px solid ${w.d===cnDay?'#14b8a6':'transparent'};">
+    <div style="font-weight:800;font-size:.85rem;">${w.name}</div>
+    <div style="font-size:.68rem;color:${w.cls?'#0f766e':'#94a3b8'};">${w.cls?'有國語課':'無國語課'}</div>
+    <div style="font-size:.78rem;margin-top:4px;">${w.hw}</div></div>`).join('');
+}
+function renderChineseFlow(){
+  const tabs=document.getElementById('cnDayTabs'), box=document.getElementById('cnFlow'); if(!tabs||!box) return;
+  tabs.innerHTML = CN_WEEK.map(w=>`<button onclick="cnDay=${w.d};renderChinese()" class="btn" style="padding:4px 12px;font-size:.78rem;background:${w.d===cnDay?'#0f766e':'#f1f5f9'};color:${w.d===cnDay?'#fff':'#475569'};">${w.name}</button>`).join('');
+  const steps=CN_FLOW[cnDay]||[];
+  const total=steps.reduce((a,x)=>a+x.m,0);
+  box.innerHTML = (total?`<div style="font-size:.75rem;color:#94a3b8;margin-bottom:6px;">合計 ${total} 分鐘</div>`:'')+steps.map((x,i)=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #f1f5f9;">
+    <div style="min-width:26px;height:26px;border-radius:50%;background:#14b8a6;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:.8rem;">${i+1}</div>
+    <div style="flex:1;"><div style="font-weight:800;">${x.t}${x.m?` <span style="color:#0f766e;font-size:.8rem;">${x.m} 分</span>`:''}</div><div style="font-size:.8rem;color:#64748b;">${x.n}</div></div>
+    ${x.m?`<button class="btn" style="background:#ccfbf1;color:#0f766e;padding:5px 10px;font-size:.78rem;" onclick="cnTimerSet(${x.m*60},'${x.t.replace(/'/g,'')}');cnTimerStart();window.scrollTo({top:0,behavior:'smooth'})">⏱ 開始</button>`:''}
+  </div>`).join('');
+}
+function renderChineseActs(){
+  const f=document.getElementById('cnActFilter'), box=document.getElementById('cnActs'); if(!f||!box) return;
+  const tags=['全部','生字','語詞','造詞','造句'];
+  f.innerHTML = tags.map(t=>`<button class="btn" onclick="cnActFilter='${t}';renderChineseActs()" style="padding:4px 12px;font-size:.78rem;background:${t===cnActFilter?'#0f766e':'#f1f5f9'};color:${t===cnActFilter?'#fff':'#475569'};">${t}</button>`).join('');
+  box.innerHTML = CN_ACTS.filter(a=>cnActFilter==='全部'||a.tag===cnActFilter).map(a=>`<div style="border:1px solid #e2e8f0;border-radius:12px;padding:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><div style="font-weight:800;">${a.t}</div><span style="background:#ccfbf1;color:#0f766e;border-radius:10px;padding:1px 8px;font-size:.7rem;font-weight:700;">${a.tag}</span></div>
+    <div style="font-size:.8rem;color:#64748b;margin:6px 0 8px;">${a.d}</div>
+    <button class="btn" style="background:#f1f5f9;color:#0f766e;padding:4px 10px;font-size:.76rem;" onclick="cnTimerSet(${a.sec},'${a.t}');window.scrollTo({top:0,behavior:'smooth'})">⏱ ${a.sec>=60?(a.sec/60)+' 分':a.sec+' 秒'}</button>
+  </div>`).join('');
+}
+function renderChinese(){ renderChineseWeek(); renderChineseFlow(); renderChineseActs(); renderCnBattle(); if(!cnTotal) cnTimerSet(30,'限時發言'); }
+
+function cnDrawSpeaker(){
+  let pool = students.slice();
+  if(drawState.excludeMode){
+    pool = students.filter(s=>!drawState.drawnIds.includes(s.id));
+    if(!pool.length){ drawState.drawnIds=[]; pool=students.slice(); toast('🔄 這一輪大家都被抽過了，自動開始新的一輪'); }
+  }
+  if(!pool.length){ toast('名單是空的'); return; }
+  const w=pool[Math.floor(Math.random()*pool.length)];
+  if(drawState.excludeMode && !drawState.drawnIds.includes(w.id)) drawState.drawnIds.push(w.id);
+  save(); renderDrawState();
+  document.getElementById('cnSpeaker').textContent = `${w.seatNo?w.seatNo+'號 ':''}${w.name}`;
+  const sec=parseInt(document.getElementById('cnSpeakSec').value)||20;
+  cnTimerSet(sec,`${w.name} 發言`); cnTimerStart();
+}
+function cnGroups(){
+  if(Array.isArray(teamScores)&&teamScores.length) return teamScores.map(t=>({name:t.name,color:t.color||'#7c3aed'}));
+  return [1,2,3,4,5,6].map((n,i)=>({name:`第${n}組`,color:GROUP_COLORS[i]}));
+}
+function cnDrawBattle(){
+  const gs=cnGroups(); if(gs.length<2){ toast('至少要有 2 組'); return; }
+  const i=Math.floor(Math.random()*gs.length); let j; do{ j=Math.floor(Math.random()*gs.length); }while(j===i);
+  cnBattleState.a=gs[i]; cnBattleState.b=gs[j];
+  renderCnBattle();
+  const sec=parseInt(document.getElementById('cnBattleSec').value)||120;
+  cnTimerSet(sec,`${gs[i].name} VS ${gs[j].name}`); cnTimerStart();
+}
+function cnBattleWin(name){
+  cnBattleState.scores[name]=(cnBattleState.scores[name]||0)+1;
+  try{ localStorage.setItem('cls_cnBattleScores',JSON.stringify(cnBattleState.scores)); }catch(e){}
+  toast(`🏆 ${name} +1`); renderCnBattle();
+}
+function cnBattleReset(){
+  if(!confirm('把組別對戰的分數全部歸零？')) return;
+  cnBattleState.scores={}; try{ localStorage.removeItem('cls_cnBattleScores'); }catch(e){}
+  renderCnBattle();
+}
+function renderCnBattle(){
+  const box=document.getElementById('cnBattle'), board=document.getElementById('cnBattleBoard'); if(!box||!board) return;
+  const a=cnBattleState.a,b=cnBattleState.b;
+  box.innerHTML = (a&&b) ? `<div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;">
+    <button class="btn" onclick="cnBattleWin('${a.name}')" style="background:${a.color};color:#fff;font-weight:900;font-size:1.1rem;padding:12px 22px;">${a.name}<br><span style="font-size:.7rem;">贏了 +1</span></button>
+    <div style="font-size:1.4rem;font-weight:900;">VS</div>
+    <button class="btn" onclick="cnBattleWin('${b.name}')" style="background:${b.color};color:#fff;font-weight:900;font-size:1.1rem;padding:12px 22px;">${b.name}<br><span style="font-size:.7rem;">贏了 +1</span></button></div>` : '<div style="color:#94a3b8;font-size:.85rem;">按「抽兩組對戰」開始</div>';
+  board.innerHTML = cnGroups().map(g=>`<span style="background:${g.color}22;color:#334155;border:2px solid ${g.color};border-radius:16px;padding:3px 12px;font-size:.8rem;font-weight:800;">${g.name}：${cnBattleState.scores[g.name]||0}</span>`).join('');
+}
+
 let drawInProgress = false;
 function drawStudent(){
   if(drawInProgress) return;
@@ -7673,6 +8062,39 @@ function renderDrawState(){
 
 // ─── 座位表 ───
 function seatKey(c,r){ return c+'-'+r; }
+// ─── 📝 手寫座位表（2026/11/30 老師拍照）───
+// 照片由左到右是 六、五、四、三、二、一 排；每排由上到下（上＝靠黑板）的座號：
+const HANDWRITTEN_SEATING = {
+  1:[5,15,4,23],
+  2:[13,24,9,21],
+  3:[3,26,11,16,12],
+  4:[22,7,20,8,19],
+  5:[25,1,18,6],
+  6:[14,10,17,2],
+};
+function applyHandwrittenSeating(silent){
+  const bySeat = {};
+  students.forEach(s=>{ bySeat[String(parseInt(s.seatNo,10))] = s; }); // 座號可能是 "01" 這種字串，轉成數字再比對
+  const missing = [];
+  const colSizes = [], seats = {};
+  for(let c=0;c<6;c++){
+    const list = HANDWRITTEN_SEATING[c+1];
+    colSizes.push(list.length);
+    list.forEach((no,r)=>{
+      const st = bySeat[String(no)];
+      if(st) seats[seatKey(c,r)] = st.id; else missing.push(no);
+    });
+  }
+  if(missing.length>=26) return; // 名單是空的就不動座位表
+  const _ids = new Set(students.map(s=>String(s.id)));
+  const hasSeats = Object.values(seatingChart.seats||{}).some(v=>_ids.has(String(v)));
+  if(!silent && hasSeats && !confirm('目前座位表已經有安排，要換成手寫座位表嗎？（之後可以按「↩️ 還原上一次調整」換回來）')) return;
+  snapshotSeatingForUndo();
+  seatingChart = { colSizes, seats };
+  save(); renderSeatingChart();
+  toast(missing.length ? `📝 已套用手寫座位表，但座號 ${missing.join('、')} 在名單裡找不到` : '📝 已套用手寫座位表（共 26 人）');
+}
+
 function totalSeatsCount(){ return (seatingChart.colSizes||[]).reduce((a,n)=>a+n,0); }
 function toggleSeatingView(){
   seatingViewFromBoard = !seatingViewFromBoard;
@@ -11704,100 +12126,5 @@ function resetTodayExitTickets(){
 }
 </script>
 
-<!-- ─── 角色動畫浮動小工具 ─── -->
-<div id="charAnimWidget" onclick="charCycleOrHide(event)" title="點一下換角色，長按隱藏">
-  <img id="charBody"       class="char-layer" src="" alt="">
-  <img id="charEyesLayer"  class="char-layer" src="" alt="">
-  <img id="charMouthLayer" class="char-layer char-mouth-layer" src="" alt="">
-</div>
-<div id="charNameBadge"></div>
-
-<script>
-(function(){
-  /* ── 設定 ── */
-  const CHARS = [
-    { id: 'gosig', label: '歌仔戲' },
-    { id: 'long',  label: '小龍'   },
-    { id: 'mali',  label: '小馬'   },
-    { id: 'panda', label: '熊貓'   },
-  ];
-  const BASE_URL = ''; // 相對路徑（圖片與 index.html 同目錄）
-  let charIdx    = parseInt(localStorage.getItem('cls_charIdx') || '0') % CHARS.length;
-  let blinkTimer = null;
-  let hidden     = localStorage.getItem('cls_charHidden') === '1';
-  let longPressTimer = null;
-
-  const widget    = document.getElementById('charAnimWidget');
-  const bodyImg   = document.getElementById('charBody');
-  const eyesImg   = document.getElementById('charEyesLayer');
-  const mouthImg  = document.getElementById('charMouthLayer');
-  const nameBadge = document.getElementById('charNameBadge');
-
-  function imgPath(charId, part) {
-    return BASE_URL + charId + '_' + part + '.png';
-  }
-
-  function applyChar() {
-    const c = CHARS[charIdx];
-    bodyImg.src  = imgPath(c.id, 'body');
-    eyesImg.src  = imgPath(c.id, 'eyes_open');
-    mouthImg.src = imgPath(c.id, 'mouth');
-    nameBadge.textContent = c.label;
-    widget.style.display   = hidden ? 'none' : 'block';
-    nameBadge.style.display = hidden ? 'none' : 'block';
-    restartBlink();
-  }
-
-  function restartBlink() {
-    if (blinkTimer) clearInterval(blinkTimer);
-    if (hidden) return;
-    // 每隔 2.5–5 秒眨一次眼
-    blinkTimer = setInterval(doBlink, 2500 + Math.random() * 2500);
-  }
-
-  function doBlink() {
-    const c = CHARS[charIdx];
-    eyesImg.src = imgPath(c.id, 'eyes_closed');
-    setTimeout(() => {
-      if (!hidden) eyesImg.src = imgPath(c.id, 'eyes_open');
-    }, 120);
-  }
-
-  // 點擊：換角色
-  function charCycleOrHide(e) {
-    charIdx = (charIdx + 1) % CHARS.length;
-    localStorage.setItem('cls_charIdx', charIdx);
-    applyChar();
-  }
-
-  // 讓外部函式（如加星星）可以呼叫角色反應
-  window.charReact = function(type) {
-    if (hidden) return;
-    const c = CHARS[charIdx];
-    // 閉眼再睜眼（開心）
-    eyesImg.src = imgPath(c.id, 'eyes_closed');
-    widget.classList.add('char-talking');
-    setTimeout(() => { eyesImg.src = imgPath(c.id, 'eyes_open'); }, 180);
-    setTimeout(() => { widget.classList.remove('char-talking'); }, 900);
-  };
-
-  // 初始化
-  applyChar();
-
-  // 長按 1.2 秒 → 隱藏/顯示
-  widget.addEventListener('pointerdown', () => {
-    longPressTimer = setTimeout(() => {
-      hidden = !hidden;
-      localStorage.setItem('cls_charHidden', hidden ? '1' : '0');
-      applyChar();
-      if (!hidden) toast('🐾 角色動畫已顯示（點擊換角色，長按隱藏）');
-    }, 1200);
-  });
-  widget.addEventListener('pointerup',    () => clearTimeout(longPressTimer));
-  widget.addEventListener('pointerleave', () => clearTimeout(longPressTimer));
-  // 把長按啟動的隱藏狀態同步到 onclick 裡不要換角色
-  widget._longPress = false;
-})();
-</script>
 </body>
 </html>
