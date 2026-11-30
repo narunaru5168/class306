@@ -731,8 +731,15 @@
 <!-- ── 扣分 + 修復任務 Modal ── -->
 <div class="modal-overlay" id="subStarModal">
   <div class="modal" style="max-width:440px;">
-    <h3>－ 調整星星：<span id="subStarName"></span></h3>
+    <h3>⭐ 調整星星：<span id="subStarName"></span></h3>
     <div style="margin-bottom:12px;">
+      <label style="font-weight:700;font-size:.88rem;color:#555;">操作方向</label>
+      <div style="display:flex;gap:8px;margin-top:6px;">
+        <button class="grade-tab" id="sub-dir-add" onclick="setSubDir('add',this)" style="background:#d1fae5;color:#065f46;border:1.5px solid #6ee7b7;">＋ 加星星</button>
+        <button class="grade-tab active" id="sub-dir-sub" onclick="setSubDir('sub',this)">－ 扣星星</button>
+      </div>
+    </div>
+    <div id="subTypeSection" style="margin-bottom:12px;">
       <label style="font-weight:700;font-size:.88rem;color:#555;">扣分原因</label>
       <div style="display:flex;gap:8px;margin-top:6px;">
         <button class="grade-tab active" id="sub-type-normal" onclick="setSubType('normal',this)">一般調整</button>
@@ -740,8 +747,8 @@
       </div>
     </div>
     <div class="form-group" style="margin-bottom:12px;">
-      <label>扣除數量</label>
-      <input type="number" id="subStarAmt" min="1" max="10" value="1">
+      <label id="subStarAmtLabel">扣除數量</label>
+      <input type="number" id="subStarAmt" min="1" max="20" value="1">
     </div>
     <div id="repairTaskSection" style="display:none;">
       <div style="font-weight:700;font-size:.88rem;color:#d97706;margin-bottom:6px;">🔧 指派修復任務（完成後可賺回星星）</div>
@@ -751,7 +758,7 @@
       </div>
     </div>
     <div class="modal-btns">
-      <button class="btn btn-danger" onclick="confirmSubStar()">確認扣星</button>
+      <button class="btn btn-danger" id="subStarConfirmBtn" onclick="confirmSubStar()">確認扣星</button>
       <button class="btn" style="background:#e2e8f0;color:#555;" onclick="closeModal('subStarModal')">取消</button>
     </div>
   </div>
@@ -4963,6 +4970,19 @@ async function loadData() {
   // fortuneSlips 第一次使用（雲端跟本機都還沒存過）就帶入預設的那組詩籤內容，
   // 之後只要存過一次（就算全部刪光變成空陣列），就尊重老師自己管理的內容，不會再被預設內容蓋回去。
   if(!Array.isArray(fortuneSlips)) fortuneSlips = FORTUNE_SLIPS_DEFAULT.map(s=>({...s}));
+
+  // 修復：初始化還沒有「潛能抽選」欄位的學生（舊版資料沒有這些欄位，全都是 undefined）
+  // 依照目前的星星數換算出應得的抽選機會（每 8 顆星換 1 次，最多存 2 次）
+  let chanceInited = false;
+  students.forEach(s => {
+    if (s.spinChances === undefined || s.chanceProgress === undefined) {
+      const stars = s.stars || 0;
+      s.spinChances = Math.min(MAX_STORED_CHANCES, Math.floor(stars / CHANCE_THRESHOLD));
+      s.chanceProgress = stars % CHANCE_THRESHOLD;
+      chanceInited = true;
+    }
+  });
+  if (chanceInited) save();
 }
 
 
@@ -5769,9 +5789,10 @@ function saveTrait(){
 
 // ③ 修復任務 & 扣星
 let subStarTarget=null, subType='normal', selectedRepair='';
+let subStarDir='sub'; // 'add' or 'sub'
 function openSubStarModal(id){
   subStarTarget=id;
-  subType='normal'; selectedRepair='';
+  subType='normal'; selectedRepair=''; subStarDir='sub';
   const s=students.find(x=>x.id===id);
   document.getElementById('subStarName').textContent=s.name;
   document.getElementById('subStarAmt').value=1;
@@ -5780,7 +5801,32 @@ function openSubStarModal(id){
   document.getElementById('repairCustomInput').value='';
   document.getElementById('sub-type-normal').classList.add('active');
   document.getElementById('sub-type-behavior').classList.remove('active');
+  document.getElementById('sub-dir-add').classList.remove('active');
+  document.getElementById('sub-dir-sub').classList.add('active');
+  document.getElementById('subTypeSection').style.display='';
+  document.getElementById('subStarAmtLabel').textContent='扣除數量';
+  document.getElementById('subStarConfirmBtn').textContent='確認扣星';
+  document.getElementById('subStarConfirmBtn').className='btn btn-danger';
   openModal('subStarModal');
+}
+function setSubDir(dir, el){
+  subStarDir=dir;
+  document.querySelectorAll('#sub-dir-add,#sub-dir-sub').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  if(dir==='add'){
+    document.getElementById('subTypeSection').style.display='none';
+    document.getElementById('repairTaskSection').style.display='none';
+    document.getElementById('subStarAmtLabel').textContent='加入數量';
+    document.getElementById('subStarConfirmBtn').textContent='確認加星';
+    document.getElementById('subStarConfirmBtn').className='btn btn-success';
+    // 切回加星時重置扣分原因
+    subType='normal'; selectedRepair='';
+  } else {
+    document.getElementById('subTypeSection').style.display='';
+    document.getElementById('subStarAmtLabel').textContent='扣除數量';
+    document.getElementById('subStarConfirmBtn').textContent='確認扣星';
+    document.getElementById('subStarConfirmBtn').className='btn btn-danger';
+  }
 }
 function setSubType(type, el){
   subType=type;
@@ -5823,11 +5869,22 @@ function updateCustomRepair(text){
 }
 function confirmSubStar(){
   const s=students.find(x=>x.id===subStarTarget);
-  if(s.stars<=0){ toast('⚠️ 星星已經是 0 顆了'); return; }
   const amt=Math.max(1, parseInt(document.getElementById('subStarAmt').value)||1);
+  s.log=s.log||[];
+
+  if(subStarDir==='add'){
+    // ── 加星模式：走 grantStars 路徑，連抽選機會都一起算
+    grantStars(s, amt);
+    s.log.push({id:generateId(), reason:'老師手動加星', amt:amt, date:new Date().toLocaleDateString('zh-TW')});
+    toast(`＋ ${s.name} 加入 ${amt} 顆星`);
+    save(); renderStudents(); updateStats(); closeModal('subStarModal');
+    return;
+  }
+
+  // ── 扣星模式（原本邏輯）
+  if(s.stars<=0){ toast('⚠️ 星星已經是 0 顆了'); return; }
   const actualAmt=Math.min(amt, s.stars);
   s.stars=Math.max(0,s.stars-actualAmt);
-  s.log=s.log||[];
   let reasonText = subType==='behavior' ? '行為扣分' : '一般調整';
   if(subType==='behavior'&&selectedRepair){
     s.repairTasks=s.repairTasks||[];
@@ -6199,9 +6256,9 @@ function updateStats(){
   document.getElementById('statTotal').textContent=students.length;
   const total=students.reduce((a,s)=>a+s.stars,0);
   document.getElementById('statStars').textContent=total;
-  const king=students.sort((a,b)=>b.stars-a.stars)[0];
+  const king=[...students].sort((a,b)=>b.stars-a.stars)[0];
   document.getElementById('statKing').textContent=king?king.name+(king.avatar && king.avatar!=='undefined'?' '+king.avatar:''):'-';
-  students.sort((a,b)=>a.sid.localeCompare(b.sid));
+  students.sort((a,b)=>parseInt(a.seatNo||99)-parseInt(b.seatNo||99));
 
   // 提醒：已達抽選次數上限、卻還在累積星星進度的學生（正在浪費機會）
   const waiting = students.filter(s => (s.spinChances||0) >= MAX_STORED_CHANCES && (s.chanceProgress||0) > 0);
