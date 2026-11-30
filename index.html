@@ -6187,7 +6187,7 @@ function updateStats(){
   const total=students.reduce((a,s)=>a+s.stars,0);
   document.getElementById('statStars').textContent=total;
   const king=students.sort((a,b)=>b.stars-a.stars)[0];
-  document.getElementById('statKing').textContent=king?king.name+' '+king.avatar:'-';
+  document.getElementById('statKing').textContent=king?king.name+(king.avatar && king.avatar!=='undefined'?' '+king.avatar:''):'-';
   students.sort((a,b)=>a.sid.localeCompare(b.sid));
 
   // 提醒：已達抽選次數上限、卻還在累積星星進度的學生（正在浪費機會）
