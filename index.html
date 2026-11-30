@@ -695,6 +695,62 @@
   animation: art-float 8s ease-in-out infinite;
 }
 
+/* ─── 角色動畫浮動小工具 ─── */
+#charAnimWidget {
+  position: fixed;
+  bottom: 72px;
+  right: 10px;
+  width: 90px;
+  height: 90px;
+  cursor: pointer;
+  z-index: 998;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,.18));
+  transition: transform .15s;
+}
+#charAnimWidget:active { transform: scale(.93); }
+#charAnimWidget .char-layer {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+#charAnimWidget .char-mouth-layer {
+  opacity: 0;
+  transition: opacity .08s;
+}
+#charAnimWidget.char-talking .char-mouth-layer { opacity: 1; }
+#charSwitchBtn {
+  position: fixed;
+  bottom: 164px;
+  right: 10px;
+  width: 90px;
+  text-align: center;
+  font-size: .62rem;
+  color: #94a3b8;
+  cursor: pointer;
+  z-index: 998;
+  background: rgba(255,255,255,.75);
+  border-radius: 20px;
+  padding: 2px 0;
+  backdrop-filter: blur(4px);
+  user-select: none;
+}
+#charNameBadge {
+  position: fixed;
+  bottom: 162px;
+  right: 10px;
+  width: 90px;
+  text-align: center;
+  font-size: .68rem;
+  font-weight: 700;
+  color: #475569;
+  z-index: 998;
+  pointer-events: none;
+}
+
 </style>
 </head>
 <body>
@@ -969,6 +1025,7 @@
   <div class="nav-row nav-row-full">
     <button onclick="location.href='vote.html'" style="background:rgba(255,255,255,.32);font-weight:800;">🗳️ 投票箱</button>
     <button onclick="location.href='wordgame.html'" style="background:rgba(255,255,255,.32);font-weight:800;">🐍 語詞貪食蛇</button>
+    <button onclick="location.href='mathgame.html'" style="background:rgba(255,255,255,.32);font-weight:800;">🔢 數學遊戲</button>
   </div>
 </header>
 
@@ -1032,6 +1089,26 @@
       <button class="btn" style="background:#eff6ff;color:#0369a1;" onclick="previewRestoreData()">🔍 先預覽確認</button>
       <button class="btn btn-success" id="restoreConfirmBtn" onclick="confirmRestoreData()" disabled>✅ 確認還原</button>
       <button class="btn" style="background:#e2e8f0;color:#555;" onclick="closeModal('restoreModal')">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────── BULK STAR RESTORE MODAL（星星補填）─────────────── -->
+<div class="modal-overlay" id="bulkRestoreModal">
+  <div class="modal" style="max-width:530px;max-height:88vh;display:flex;flex-direction:column;">
+    <h3>🔄 星星補填 / 批次修正</h3>
+    <div style="font-size:.82rem;color:#94a3b8;margin-bottom:10px;line-height:1.6;">
+      可一次修改多位學生的星星數量。0⭐ 學生以紅框標示，有變動的欄位以藍框顯示。
+    </div>
+    <div class="form-group" style="margin-bottom:10px;">
+      <label>修改原因（選填）</label>
+      <input type="text" id="bulkRestoreReason" placeholder="例：系統備份還原、手動補登…" style="border-radius:8px;border:1.5px solid #e2e8f0;padding:7px 10px;font-size:.85rem;width:100%;">
+    </div>
+    <div style="font-size:.8rem;font-weight:700;color:#374151;margin-bottom:6px;">學生星星清單</div>
+    <div id="bulkRestoreList" style="flex:1;overflow-y:auto;border:1px solid #e2e8f0;border-radius:10px;padding:8px;min-height:200px;max-height:400px;"></div>
+    <div class="modal-btns" style="margin-top:14px;">
+      <button class="btn btn-success" onclick="saveBulkRestore()">✅ 儲存修改</button>
+      <button class="btn" style="background:#e2e8f0;color:#555;" onclick="closeModal('bulkRestoreModal')">取消</button>
     </div>
   </div>
 </div>
@@ -1446,6 +1523,8 @@
     <button class="grade-tab" id="filter-boy" onclick="setStudentFilter('boy',this)">👦 男生</button>
     <button class="grade-tab" id="filter-girl" onclick="setStudentFilter('girl',this)">👧 女生</button>
     <button class="grade-tab" id="batchModeToggle" style="margin-left:auto;" onclick="toggleBatchMode()">☑️ 批次選擇</button>
+    <button class="btn" style="background:#fef3c7;color:#92400e;padding:5px 12px;font-size:.8rem;border-radius:10px;" onclick="openBulkRestoreModal()">🔄 星星補填</button>
+    <button class="btn btn-drive-export" style="padding:5px 12px;font-size:.8rem;border-radius:10px;" onclick="downloadAllData()">📥 備份下載</button>
   </div>
 
   <div id="batchActionBar" style="display:none;position:sticky;top:0;z-index:20;margin-bottom:14px;padding:12px 16px;border-radius:14px;background:linear-gradient(135deg,#e0f2fe,#bae6fd);border-left:6px solid var(--sky);">
@@ -1456,6 +1535,7 @@
       <button class="btn btn-danger" style="padding:6px 14px;font-size:.82rem;" onclick="openBatchStarModal('sub')">－ 批次扣星星</button>
       <button class="btn" style="background:#e0e7ff;color:#3730a3;padding:6px 14px;font-size:.82rem;" onclick="openBatchStarModal('add','安靜午休')">😴 安靜午休加星</button>
       <button class="btn" style="background:#fef3c7;color:#92400e;padding:6px 14px;font-size:.82rem;" onclick="batchGrantSpinChance()">🎟️ 批次補發抽選機會</button>
+      <button class="btn" style="background:#fef3c7;color:#92400e;padding:6px 14px;font-size:.82rem;" onclick="openBulkRestoreModal()">🔄 星星補填</button>
       <button class="btn" style="background:#fff;color:#555;padding:6px 14px;font-size:.82rem;" onclick="batchSelectAll()">全選</button>
       <button class="btn" style="background:#fff;color:#555;padding:6px 14px;font-size:.82rem;" onclick="toggleBatchMode()">取消</button>
     </div>
@@ -1675,6 +1755,10 @@
   <div class="section-title" style="margin-top:24px;">🎮 語詞遊戲高手榜</div>
   <div class="lead">學生在語詞練習遊戲頁面選了自己的名字之後，紀錄就會同步到這裡（貪食蛇／選擇搶答／跑酷比最高分，記憶配對比最少翻牌次數）。</div>
   <div id="gameLeaderboard" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px;align-content:start;margin-top:10px;"></div>
+
+  <div class="section-title" style="margin-top:24px;">🔢 數學遊戲高手榜</div>
+  <div class="lead">學生在數學遊戲頁面選了自己的名字之後，最高分紀錄會同步到這裡。</div>
+  <div id="mathGameLeaderboard" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px;align-content:start;margin-top:10px;"></div>
 </div>
 
 <!-- ─────────────── CORRECTION TRACKER ─────────────── -->
@@ -2013,6 +2097,40 @@
     <div class="modal-btns">
       <button class="btn btn-success" onclick="confirmAddToCleaningZone()">加入</button>
       <button class="btn" style="background:#e2e8f0;color:#555;" onclick="closeModal('cleaningAssignModal')">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────── CLASS JOBS PAGE ─────────────── -->
+<div id="page-classjob" class="page">
+  <div style="display:flex;align-items:center;margin-bottom:16px;">
+    <span class="section-title" style="margin-bottom:0;">🏷️ 班級分工</span>
+  </div>
+  <div style="font-size:.85rem;color:#94a3b8;margin-bottom:14px;">每位學生的固定班級工作，可以手動指派，也能一鍵隨機分配；一個學生可同時擔任多項職務</div>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+    <button class="btn btn-primary" style="font-size:.82rem;padding:8px 16px;" onclick="randomAssignClassJobs()">🎲 隨機重新分配</button>
+    <button class="btn" style="background:#fff;border:2px dashed #cbd5e1;color:#94a3b8;font-size:.82rem;padding:8px 16px;" onclick="addClassJob()">＋ 新增職務</button>
+    <button class="btn" style="background:#fee2e2;color:#dc2626;font-size:.82rem;padding:8px 16px;" onclick="clearAllClassJobs()">🗑 清空所有分配</button>
+  </div>
+
+  <div id="classJobList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;"></div>
+
+  <div class="section-title" style="font-size:1rem;margin-top:20px;">🙋 尚未有職務的學生</div>
+  <div id="classJobUnassignedList" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+</div>
+
+<!-- ─────────────── CLASS JOB ASSIGN MODAL ─────────────── -->
+<div class="modal-overlay" id="classJobAssignModal">
+  <div class="modal" style="max-width:400px;">
+    <h3>➕ 新增學生到此職務</h3>
+    <div class="form-group" style="margin-bottom:12px;">
+      <label>選擇學生</label>
+      <select id="classJobAssignSelect"></select>
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-success" onclick="confirmAddToClassJob()">加入</button>
+      <button class="btn" style="background:#e2e8f0;color:#555;" onclick="closeModal('classJobAssignModal')">取消</button>
     </div>
   </div>
 </div>
@@ -4596,6 +4714,75 @@ p.___~p.___）、放鬆心情迎接考試</em></td>
   </div>
 </div>
 
+<!-- ─────────────── 海報派任（非洲海報）頁面 ─────────────── -->
+<div id="page-poster" class="page">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+    <span class="section-title" style="margin-bottom:0;">🪧 海報派任（非洲海報）</span>
+    <div style="flex:1;"></div>
+    <button class="btn" style="background:#dcfce7;color:#15803d;font-size:.82rem;padding:7px 14px;" onclick="markAllPosterDone()">✅ 全部完成</button>
+    <button class="btn" style="background:#f1f5f9;color:#64748b;font-size:.82rem;padding:7px 14px;" onclick="resetAllPosterStatus()">🔄 重置全部</button>
+  </div>
+  <div id="posterStatsBar" style="background:#f8fafc;border-radius:10px;padding:10px 14px;font-size:.85rem;color:#334155;margin-bottom:14px;border:1px solid #e2e8f0;"></div>
+  <div id="posterStudentList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;"></div>
+</div>
+
+<!-- ─────────────── 造句展示頁 ─────────────── -->
+<div id="page-sentences" class="page">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+    <span class="section-title" style="margin-bottom:0;">💬 造句展示</span>
+    <div style="flex:1;"></div>
+    <button class="btn btn-primary" style="font-size:.82rem;padding:8px 16px;" onclick="openAddSentenceModal()">＋ 新增造句</button>
+  </div>
+  <div id="sentenceShowcase" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;"></div>
+</div>
+
+<!-- 新增造句 Modal -->
+<div class="modal-overlay" id="addSentenceModal">
+  <div class="modal" style="max-width:420px;">
+    <h3>💬 新增造句</h3>
+    <div class="form-group" style="margin-bottom:12px;">
+      <label>選擇學生</label>
+      <select id="sentenceStudentSelect"></select>
+    </div>
+    <div class="form-group" style="margin-bottom:12px;">
+      <label>造句內容</label>
+      <textarea id="sentenceText" rows="4" placeholder="請輸入學生的造句..." style="width:100%;border-radius:10px;border:1.5px solid #cbd5e1;padding:8px;font-size:.87rem;resize:vertical;"></textarea>
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-success" onclick="saveSentence()">儲存</button>
+      <button class="btn" style="background:#e2e8f0;color:#555;" onclick="closeModal('addSentenceModal')">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────── 出場券升級 / 306規範大冒險 ─────────────── -->
+<div id="page-exitticket" class="page">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+    <span class="section-title" style="margin-bottom:0;">🎫 出場券升級</span>
+    <div style="flex:1;"></div>
+    <button class="btn" style="background:#f1f5f9;color:#64748b;font-size:.82rem;padding:7px 14px;" onclick="resetTodayExitTickets()">🔄 重置今日</button>
+  </div>
+
+  <!-- 三條班規說明 -->
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+    <div style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;padding:10px 14px;flex:1;min-width:140px;">
+      <div style="font-weight:800;font-size:.85rem;">🌱 願意嘗試</div>
+      <div style="font-size:.74rem;color:#64748b;margin-top:3px;">勇於面對新事物，不怕犯錯</div>
+    </div>
+    <div style="background:#fffbeb;border:1.5px solid #fde68a;border-radius:12px;padding:10px 14px;flex:1;min-width:140px;">
+      <div style="font-weight:800;font-size:.85rem;">💛 照顧自己和大家</div>
+      <div style="font-size:.74rem;color:#64748b;margin-top:3px;">注意安全，也關心同學</div>
+    </div>
+    <div style="background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:12px;padding:10px 14px;flex:1;min-width:140px;">
+      <div style="font-weight:800;font-size:.85rem;">🗣️ 勇敢說出來</div>
+      <div style="font-size:.74rem;color:#64748b;margin-top:3px;">有想法困難，都能開口說</div>
+    </div>
+  </div>
+
+  <div id="exitTicketStats" style="background:#f8fafc;border-radius:10px;padding:10px 14px;font-size:.85rem;color:#334155;margin-bottom:14px;border:1px solid #e2e8f0;font-weight:700;"></div>
+  <div id="exitTicketGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;"></div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
   /* ── 成長圖 Modal ── */
@@ -4750,11 +4937,11 @@ let readingLogMoodSelected = '😊';
 let currentPageName = 'home';
 let navLabels = {};
 const NAV_KEYS_ROW1 = ['home','students','grades','missions','reward','rank'];
-const NAV_KEYS_ROW2 = ['weekly','correction','draw','seating','cleaning','teachingplan','mutualaid','officers','classfund','essay'];
+const NAV_KEYS_ROW2 = ['weekly','correction','draw','seating','cleaning','classjob','teachingplan','mutualaid','officers','classfund','essay','poster','sentences','exitticket'];
 const NAV_DEFAULTS = {
   home:'🏕️ 冒險基地', students:'🐾 夥伴名冊', grades:'📜 成長紀錄',
   missions:'⚔️ 成長試煉', reward:'✨ 潛能抽選', rank:'🏆 獵人排名',
-  weekly:'📅 本週事項', correction:'📝 任務追蹤', draw:'🎯 抽籤筒', seating:'🪑 座位表', cleaning:'🧹 打掃工作', teachingplan:'📋 教學進度', mutualaid:'🤝 互助小組', officers:'🎗️ 班級幹部', classfund:'💰 班費收支', essay:'✍️ 作文批改'
+  weekly:'📅 本週事項', correction:'📝 任務追蹤', draw:'🎯 抽籤筒', seating:'🪑 座位表', cleaning:'🧹 打掃工作', classjob:'🏷️ 班級分工', teachingplan:'📋 教學進度', mutualaid:'🤝 互助小組', officers:'🎗️ 班級幹部', classfund:'💰 班費收支', essay:'✍️ 作文批改', poster:'🪧 海報派任', sentences:'💬 造句展示', exitticket:'🎫 出場券升級'
 };
 const SITE_TITLE_DEFAULT = '🐾 成長獵人訓練所';
 let siteTitle = SITE_TITLE_DEFAULT;
@@ -4766,6 +4953,11 @@ let seatingViewFromBoard = false; // false=學生視角（面對黑板）, true=
 let seatingProjectorMode = false; // 投影模式：隱藏操作按鈕，座位格子放到接近全螢幕
 let cleaningZones = []; // { id, name, targetCount, studentIds:[] } 打掃區域分配
 let cleaningAssignTarget = null; // 目前正在加人到哪個打掃區域
+let classJobs = []; // { id, name, assignedIds:[] } 班級固定分工（整學期分配，非輪替）
+let classJobAssignTarget = null; // 目前正在加人到哪個班級職務
+let posterStatus = {}; // { studentId: 'none'|'progress'|'done' } 海報派任狀態（非洲海報）
+let sentenceRecords = []; // [{ id, studentId, text, date, starred }] 造句展示紀錄
+let exitTicketRecords = {}; // { studentId: { YYYY-MM-DD: [1,2,3] } } 出場券打卡紀錄
 let mutualAidGroups = []; // { id, name, studentIds:[], leaderIndex:0 } 互助小組（組長會輪替）
 let mutualAidAssignTarget = null; // 目前正在加人到哪個互助小組
 let groupMonthlySnapshot = {}; // { [groupId]: { period:'YYYY-MM', avg: number } } 每組上次「月結算」時的平均分數，用來算「這個月進步了多少」
@@ -4840,8 +5032,36 @@ function save() {
   saveChain = saveChain.then(run, run);
   return saveChain;
 }
+// 精準更新指定學生的星星相關欄位（用 update 而非 set，避免整包覆寫覆蓋到其他裝置的改動）
+async function saveStarsFor(...args) {
+  if (!(useCloud && db)) return;
+  const list = args.flat().filter(Boolean);
+  if (!list.length) return;
+  const updates = {};
+  list.forEach(s => {
+    if (!s || !s.id) return;
+    const key = String(s.id);
+    updates[`class306/students/${key}/stars`] = s.stars || 0;
+    updates[`class306/students/${key}/chanceProgress`] = s.chanceProgress || 0;
+    updates[`class306/students/${key}/spinChances`] = s.spinChances || 0;
+    updates[`class306/students/${key}/badges`] = s.badges || [];
+    updates[`class306/students/${key}/log`] = s.log || [];
+    updates[`class306/students/${key}/repairTasks`] = s.repairTasks || [];
+    if (s.lastBehaviorIncidentAt != null) updates[`class306/students/${key}/lastBehaviorIncidentAt`] = s.lastBehaviorIncidentAt;
+    if (s.streakMilestonesHit != null) updates[`class306/students/${key}/streakMilestonesHit`] = s.streakMilestonesHit;
+  });
+  if (!Object.keys(updates).length) return;
+  await Promise.race([
+    db.ref().update(updates),
+    new Promise((_, r) => setTimeout(() => r('t'), 8000))
+  ]).catch(e => console.warn('saveStarsFor 失敗：', e));
+}
 async function doSaveAll() {
-  await saveField('class306/students', students, 'cls_students');
+  // 存學生時用 dict 格式（以 id 為 key），讓 Firebase update 可以精準更新單一學生，
+  // 避免多裝置同時開啟時互相用陣列整包覆寫、導致星星數量消失
+  const studentsMap = {};
+  students.forEach(s => { studentsMap[String(s.id)] = s; });
+  await saveField('class306/students', studentsMap, 'cls_students');
   await saveField('class306/grades', grades, 'cls_grades');
   await saveField('class306/classMilestone', classMilestoneClaimed, 'cls_classMilestone');
   await saveField('class306/classTrophies', classTrophies, 'cls_classTrophies');
@@ -4868,6 +5088,51 @@ async function doSaveAll() {
   await saveField('class306/disciplineKeywords', disciplineKeywords, 'cls_disciplineKeywords');
   await saveField('class306/officerMonthlyAward', officerMonthlyAward, 'cls_officerMonthlyAward');
   await saveField('class306/essayRecords', essayRecords, 'cls_essayRecords');
+  await saveField('class306/classJobs', classJobs, 'cls_classJobs');
+  await saveField('class306/posterStatus', posterStatus, 'cls_posterStatus');
+  await saveField('class306/sentenceRecords', sentenceRecords, 'cls_sentenceRecords');
+  await saveField('class306/exitTicketRecords', exitTicketRecords, 'cls_exitTicketRecords');
+  // ── 每日自動備份到 Firebase（每天第一次存檔時觸發）──
+  if (useCloud && db) {
+    try {
+      const todayKey = new Date().toLocaleDateString('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit'}).replace(/\//g,'');
+      const lastKey  = localStorage.getItem('cls_lastBackupDay');
+      if (todayKey !== lastKey) {
+        await db.ref('class306/backups/' + todayKey).set({
+          students,
+          grades,
+          classMilestone: classMilestoneClaimed,
+          teamScores,
+          classOfficers,
+          savedAt: new Date().toLocaleString('zh-TW')
+        });
+        localStorage.setItem('cls_lastBackupDay', todayKey);
+        console.log('✅ 自動備份完成：' + todayKey);
+      }
+    } catch(e) { console.warn('自動備份失敗', e); }
+  }
+}
+function downloadAllData() {
+  const data = {
+    exportedAt: new Date().toLocaleString('zh-TW'),
+    students,
+    grades,
+    classMilestone: classMilestoneClaimed,
+    teamScores,
+    mutualAidGroups,
+    classOfficers,
+    essayRecords,
+    classJobs
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  const dateStr = new Date().toLocaleDateString('zh-TW').replace(/\//g,'-');
+  a.href = url;
+  a.download = 'class306_backup_' + dateStr + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('📥 備份已下載！');
 }
 async function fetchField(path, defaultVal){
   if (useCloud && db) {
@@ -4888,7 +5153,8 @@ async function fetchField(path, defaultVal){
 async function loadData() {
   const [
     sVal, gVal, mVal, tVal, dVal, cVal, tsVal, tcVal,
-    wtVal, rlVal, nlVal, stVal, dsVal, scVal, scuVal, czVal, crVal, tbVal, maVal, coVal, opVal, gmsVal, fsVal, tdcVal, dkVal, omaVal, erVal
+    wtVal, rlVal, nlVal, stVal, dsVal, scVal, scuVal, czVal, crVal, tbVal, maVal, coVal, opVal, gmsVal, fsVal, tdcVal, dkVal, omaVal, erVal,
+    cjVal, psVal, srVal, etVal
   ] = await Promise.all([
     fetchField('class306/students', []),
     fetchField('class306/grades', []),
@@ -4917,9 +5183,17 @@ async function loadData() {
     fetchField('class306/disciplineKeywords', null),
     fetchField('class306/officerMonthlyAward', null),
     fetchField('class306/essayRecords', []),
+    fetchField('class306/classJobs', []),
+    fetchField('class306/posterStatus', {}),
+    fetchField('class306/sentenceRecords', []),
+    fetchField('class306/exitTicketRecords', {}),
   ]);
 
-  students = sVal !== null ? sVal : JSON.parse(localStorage.getItem('cls_students')||'[]');
+  // 相容新（dict）與舊（array）兩種學生格式
+  const rawStudents = sVal !== null ? sVal : JSON.parse(localStorage.getItem('cls_students')||'[]');
+  students = Array.isArray(rawStudents) ? rawStudents
+           : (rawStudents && typeof rawStudents === 'object') ? Object.values(rawStudents)
+           : [];
   grades = gVal !== null ? gVal : JSON.parse(localStorage.getItem('cls_grades')||'[]');
   classMilestoneClaimed = mVal !== null ? mVal : parseInt(localStorage.getItem('cls_classMilestone')||'0');
   classTrophies = tVal !== null ? tVal : JSON.parse(localStorage.getItem('cls_classTrophies')||'[]');
@@ -4953,6 +5227,11 @@ async function loadData() {
   if(!officerMonthlyAward || typeof officerMonthlyAward !== 'object') officerMonthlyAward = { lastAwardedMonth: null };
   essayRecords = erVal !== null ? erVal : JSON.parse(localStorage.getItem('cls_essayRecords')||'[]');
   if(!Array.isArray(essayRecords)) essayRecords = [];
+  classJobs = cjVal !== null ? cjVal : JSON.parse(localStorage.getItem('cls_classJobs')||'[]');
+  posterStatus = (psVal !== null && typeof psVal === 'object' && !Array.isArray(psVal)) ? psVal : JSON.parse(localStorage.getItem('cls_posterStatus')||'{}');
+  sentenceRecords = Array.isArray(srVal) ? srVal : JSON.parse(localStorage.getItem('cls_sentenceRecords')||'[]');
+  exitTicketRecords = (etVal !== null && typeof etVal === 'object' && !Array.isArray(etVal)) ? etVal : JSON.parse(localStorage.getItem('cls_exitTicketRecords')||'{}');
+  if(!Array.isArray(classJobs)) classJobs = [];
 
   // 雲端資料庫（Firebase）不會儲存「空陣列」或「空物件」欄位——一旦某個子欄位被清空，
   // 那個 key 會直接從雲端消失，導致讀回來的物件「缺一角」而不是恢復成空陣列/空物件。
@@ -5104,7 +5383,7 @@ function showPage(name) {
   document.querySelectorAll('.topbar .nav-row button').forEach(b=>b.classList.remove('active'));
   document.getElementById('page-'+name).classList.add('active');
   event && event.target.classList.add('active');
-  if(name==='rank') { renderLeaderboard(); renderGameLeaderboard(); }
+  if(name==='rank') { renderLeaderboard(); renderGameLeaderboard(); renderMathGameLeaderboard(); }
   if(name==='grades') populateGradeSelect();
   if(name==='reward') { populateWheelSelect(); populateDartSelect(); }
   if(name==='home') { updateStats(); renderRecognitionFeed(); }
@@ -5114,6 +5393,10 @@ function showPage(name) {
   if(name==='draw') renderDrawState();
   if(name==='seating') renderSeatingChart();
   if(name==='cleaning') renderCleaningZones();
+  if(name==='classjob') renderClassJobs();
+  if(name==='poster') renderPosterStatus();
+  if(name==='sentences') renderSentenceShowcase();
+  if(name==='exitticket') renderExitTicketPage();
   if(name==='mutualaid') renderMutualAidGroups();
   if(name==='officers') renderOfficers();
   if(name==='essay') { renderEssayList(); setTimeout(updateEssayApiKeyStatus, 50); }
@@ -5272,7 +5555,8 @@ function confirmBatchStar(){
       s.log.push({id:generateId(), reason, amt:-actualAmt, date:new Date().toLocaleDateString('zh-TW')});
     }
   });
-  save(); renderStudents(); updateStats();
+  saveStarsFor(targets); save(); renderStudents(); updateStats();
+  if(typeof charReact==='function' && batchStarType==='add') charReact('happy');
   closeModal('batchStarModal');
   const awardedCount = targets.length - skipped.length;
   const skipNote = skipped.length ? `（⚠️ ${skipped.join('、')} 還有修復任務未完成，自動跳過沒有加）` : '';
@@ -5464,7 +5748,7 @@ function undoLogEntry(studentId, idx){
       }
     }
   }
-  save(); renderStudents(); updateStats(); renderGrowthChart();
+  saveStarsFor(s); save(); renderStudents(); updateStats(); renderGrowthChart();
   toast(`↩️ 已復原「${entry.reason}」這筆記錄`);
 }
 function resetChanceProgress(){
@@ -5877,7 +6161,7 @@ function confirmSubStar(){
     grantStars(s, amt);
     s.log.push({id:generateId(), reason:'老師手動加星', amt:amt, date:new Date().toLocaleDateString('zh-TW')});
     toast(`＋ ${s.name} 加入 ${amt} 顆星`);
-    save(); renderStudents(); updateStats(); closeModal('subStarModal');
+    saveStarsFor(s); save(); renderStudents(); updateStats(); closeModal('subStarModal');
     return;
   }
 
@@ -5890,15 +6174,74 @@ function confirmSubStar(){
     s.repairTasks=s.repairTasks||[];
     s.repairTasks.push({task:selectedRepair,deductedStars:actualAmt,date:new Date().toLocaleDateString(),done:false});
     reasonText += `：${selectedRepair}`;
-    toast(`🔧 ${s.name} 扣 ${actualAmt} 星，指派修復任務：${selectedRepair}`);
-  } else { toast(`－ ${s.name} 扣除 ${actualAmt} 顆星`); }
+    toast(`🔧 ${s.name} 行為扣分 ${actualAmt} 顆星，指派修復任務：${selectedRepair}`);
+  } else if(subType==='behavior') {
+    toast(`🔴 ${s.name} 行為扣分 ${actualAmt} 顆星`);
+  } else { toast(`－ ${s.name} 一般調整，扣除 ${actualAmt} 顆星`); }
   if(subType==='behavior'){
     // 行為問題重新計一次「連續保持天數」的起點，讓這個鼓勵指標能忠實反映最近的狀況
     s.lastBehaviorIncidentAt = Date.now();
     s.streakMilestonesHit = [];
   }
   s.log.push({id:generateId(), reason:reasonText, amt:-actualAmt, date:new Date().toLocaleDateString('zh-TW')});
-  save(); renderStudents(); updateStats(); closeModal('subStarModal');
+  saveStarsFor(s); save(); renderStudents(); updateStats(); closeModal('subStarModal');
+}
+
+// ─────────────── 星星補填系統 ───────────────
+function openBulkRestoreModal(){
+  const list = document.getElementById('bulkRestoreList');
+  const sorted = [...students].sort((a,b)=>parseInt(a.seatNo||99)-parseInt(b.seatNo||99));
+  list.innerHTML = sorted.map(s => {
+    const stars = s.stars || 0;
+    const borderColor = stars === 0 ? '#fca5a5' : '#e2e8f0';
+    return `<div style="display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid #f1f5f9;">
+      <span style="min-width:52px;font-size:.78rem;color:#94a3b8;text-align:right;">${s.seatNo||'?'}號</span>
+      <span style="flex:1;font-weight:700;font-size:.85rem;">${s.name}</span>
+      <span style="font-size:.74rem;color:#94a3b8;min-width:48px;">現在 ${stars}⭐</span>
+      <input type="number" min="0" max="9999" value="${stars}"
+        data-sid="${s.id}" data-orig="${stars}"
+        style="width:72px;border:2px solid ${borderColor};border-radius:8px;padding:4px 6px;font-size:.82rem;text-align:center;transition:border-color .15s;"
+        oninput="this.style.borderColor = (+this.value!==+this.dataset.orig) ? '#3b82f6' : ((+this.value===0) ? '#fca5a5' : '#e2e8f0');">
+    </div>`;
+  }).join('');
+  document.getElementById('bulkRestoreReason').value = '';
+  openModal('bulkRestoreModal');
+}
+function saveBulkRestore(){
+  const reason = document.getElementById('bulkRestoreReason').value.trim() || '星星補填';
+  const inputs  = document.querySelectorAll('#bulkRestoreList input[data-sid]');
+  let changedCount = 0;
+  const bigChanges = [];
+  // --- 先收集變動 ---
+  inputs.forEach(input => {
+    const s   = students.find(x => String(x.id) === input.dataset.sid);
+    if (!s) return;
+    const newStars = Math.max(0, parseInt(input.value) || 0);
+    const diff     = newStars - (s.stars || 0);
+    if (diff === 0) return;
+    changedCount++;
+    if (Math.abs(diff) > 30) bigChanges.push(`${s.name}：${s.stars||0} → ${newStars}（${diff>0?'+':''}${diff}）`);
+  });
+  if (changedCount === 0) { toast('⚠️ 沒有任何修改'); return; }
+  let msg = `確定要修改 ${changedCount} 位學生的星星數量嗎？`;
+  if (bigChanges.length) msg += `\n\n⚠️ 以下變動幅度較大（超過 30 顆），請再次確認：\n${bigChanges.join('\n')}`;
+  if (!confirm(msg)) return;
+  // --- 套用 ---
+  const changedStudents = [];
+  inputs.forEach(input => {
+    const s = students.find(x => String(x.id) === input.dataset.sid);
+    if (!s) return;
+    const newStars = Math.max(0, parseInt(input.value) || 0);
+    const diff     = newStars - (s.stars || 0);
+    if (diff === 0) return;
+    s.stars = newStars;
+    s.log   = s.log || [];
+    s.log.push({ id: generateId(), reason, amt: diff, date: new Date().toLocaleDateString('zh-TW') });
+    changedStudents.push(s);
+  });
+  saveStarsFor(changedStudents); save(); renderStudents(); updateStats();
+  closeModal('bulkRestoreModal');
+  toast(`✅ 已更新 ${changedCount} 位學生的星星！（${reason}）`);
 }
 
 // 完成修復任務
@@ -5926,8 +6269,8 @@ function completeRepair(studentId, taskIdx){
   const s=students.find(x=>x.id===studentId);
   if(!s||!s.repairTasks[taskIdx]) return;
   s.repairTasks[taskIdx].done=true;
-  s.stars+=s.repairTasks[taskIdx].deductedStars||1;
-  save(); renderStudents(); updateStats();
+  grantStars(s, s.repairTasks[taskIdx].deductedStars||1);
+  saveStarsFor(s); save(); renderStudents(); updateStats();
   toast(`✅ ${s.name} 完成修復任務，星星賺回來了！`);
   confetti();
 }
@@ -6245,9 +6588,10 @@ function confirmAddStar(){
   if(s.stars>=120 && !s.badges.includes('🌊浪人')) s.badges.push('🌊浪人');
   if(s.stars>=250 && !s.badges.includes('⚡閃電')) s.badges.push('⚡閃電');
   if(s.stars>=400 && !s.badges.includes('🌟星王')) s.badges.push('🌟星王');
-  save(); renderStudents(); updateStats();
+  saveStarsFor(s); save(); renderStudents(); updateStats();
   closeModal('addStarModal');
   toast(`⭐ ${s.name} 獲得 ${amt} 顆星！（${fullReason}）`);
+  if(typeof charReact==='function') charReact('happy');
   if(amt>=3) confetti();
 }
 
@@ -6660,7 +7004,7 @@ function settleCorrectionTracker(id){
   });
   t.settled = true;
   t.settledAt = new Date().toLocaleDateString('zh-TW');
-  save(); renderStudents(); updateStats(); renderCorrectionTrackers();
+  saveStarsFor([...doneStudents, ...undoneStudents]); save(); renderStudents(); updateStats(); renderCorrectionTrackers();
   toast(`🎯 已結算「${t.name}」！完成 +${reward}顆星、未完成 -${penalty}顆星`);
 }
 function addCorrectionTracker(){
@@ -6832,6 +7176,7 @@ function toggleTeamDailyCheck(teamIdx, studentId, cat){
         if(s.stars>=250 && !s.badges.includes('⚡閃電')) s.badges.push('⚡閃電');
         if(s.stars>=400 && !s.badges.includes('🌟星王')) s.badges.push('🌟星王');
       });
+      saveStarsFor(roster);
       toast(`⭐ ${t.name}「${cat}」今天全組都完成了，每人 +1 顆星星！${teamDailySkipped.length?`（⚠️ ${teamDailySkipped.join('、')} 修復任務未完成，沒有加）`:''}`);
       confetti();
       renderStudents(); updateStats();
@@ -7227,7 +7572,7 @@ function confirmReadingLog(){
       if(s.stars>=400 && !s.badges.includes('🌟星王')) s.badges.push('🌟星王');
     }
   }
-  save(); renderReadingLogList(); renderStudents(); updateStats();
+  if(!readingBlocked && s) saveStarsFor(s); save(); renderReadingLogList(); renderStudents(); updateStats();
   closeModal('readingLogModal');
   toast(readingBlocked
     ? `📚 已記錄 ${s?s.name:''} 的閱讀打卡，但還有未完成的修復任務，這次沒有加星`
@@ -8184,6 +8529,120 @@ function clearAllCleaning(){
   toast('🗑 已清空所有分配');
 }
 
+// ─── 班級分工（固定職務指派，整學期制，跟打掃工作是不同概念）───
+const CLASS_JOB_DEFAULTS = [
+  { name:'🌱 澆花澆水' }, { name:'💡 電燈管理' }, { name:'🗑️ 倒垃圾' },
+  { name:'♻️ 資源回收' }, { name:'📋 收發簿本' }, { name:'🧹 擦黑板' },
+  { name:'🪑 桌椅整理' }, { name:'📢 廣播值日' }, { name:'💻 電腦管理' },
+  { name:'🎵 音樂管理' }, { name:'🧺 衛生股長' }, { name:'📚 圖書整理' },
+];
+function ensureClassJobDefaults(){
+  if(classJobs.length>0) return;
+  classJobs = CLASS_JOB_DEFAULTS.map(j=>({id:generateId(), name:j.name, assignedIds:[]}));
+}
+function renderClassJobs(){
+  ensureClassJobDefaults();
+  const wrap = document.getElementById('classJobList');
+  if(!wrap) return;
+  wrap.innerHTML = classJobs.map(job=>{
+    const assigned = (job.assignedIds||[]).map(id=>students.find(s=>s.id===id)).filter(Boolean);
+    const chips = assigned.map(s=>`
+      <span style="background:#eff6ff;color:#0369a1;border-radius:16px;padding:2px 7px;font-size:.72rem;font-weight:700;display:inline-flex;align-items:center;gap:3px;">
+        ${s.seatNo||''}${s.name}
+        <span style="cursor:pointer;opacity:.6;" onclick="removeFromClassJob(${job.id},${s.id})">✕</span>
+      </span>
+    `).join('');
+    return `
+    <div class="card" style="padding:10px 12px;margin-bottom:0;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;flex-wrap:wrap;gap:4px;">
+        <div style="font-weight:800;font-size:.85rem;cursor:pointer;" onclick="renameClassJob(${job.id})">${job.name} <span style="font-size:.7em;opacity:.5;">✏️</span></div>
+        <button class="del-btn" style="position:static;" onclick="removeClassJob(${job.id})">✕</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;min-height:22px;">
+        ${chips||'<span style="font-size:.72rem;color:#cbd5e1;">尚未指派</span>'}
+      </div>
+      <button class="btn" style="background:#eff6ff;color:#0369a1;font-size:.72rem;padding:4px 10px;" onclick="openAddToClassJobModal(${job.id})">＋ 新增學生到此職務</button>
+    </div>`;
+  }).join('');
+  renderClassJobUnassigned();
+}
+function renderClassJobUnassigned(){
+  const wrap = document.getElementById('classJobUnassignedList');
+  if(!wrap) return;
+  const assignedIds = new Set(classJobs.flatMap(j=>j.assignedIds||[]));
+  const unassigned = seatSortedStudents().filter(s=>!assignedIds.has(s.id));
+  wrap.innerHTML = unassigned.length
+    ? unassigned.map(s=>`<span style="background:#fef2f2;color:#dc2626;border-radius:20px;padding:4px 10px;font-size:.78rem;font-weight:700;">${s.seatNo||''}號 ${s.name}</span>`).join('')
+    : `<div style="font-size:.8rem;color:#94a3b8;">🎉 全部都有職務了</div>`;
+}
+function openAddToClassJobModal(jobId){
+  classJobAssignTarget = jobId;
+  const job = classJobs.find(j=>j.id===jobId);
+  if(!job) return;
+  const sel = document.getElementById('classJobAssignSelect');
+  const sorted = seatSortedStudents().filter(s=>!(job.assignedIds||[]).includes(s.id));
+  if(sorted.length===0){ toast('全班學生都已在此職務了'); return; }
+  sel.innerHTML = sorted.map(s=>`<option value="${s.id}">${s.seatNo||''}號 ${s.name}</option>`).join('');
+  openModal('classJobAssignModal');
+}
+function confirmAddToClassJob(){
+  const sel = document.getElementById('classJobAssignSelect');
+  if(!sel.value) return;
+  const sid = Number(sel.value);
+  const job = classJobs.find(j=>j.id===classJobAssignTarget);
+  if(!job) return;
+  job.assignedIds = job.assignedIds||[];
+  if(!job.assignedIds.includes(sid)) job.assignedIds.push(sid);
+  save(); renderClassJobs();
+  closeModal('classJobAssignModal');
+  toast('✅ 已加入職務');
+}
+function removeFromClassJob(jobId, studentId){
+  const job = classJobs.find(j=>j.id===jobId);
+  if(!job) return;
+  job.assignedIds = (job.assignedIds||[]).filter(id=>id!==studentId);
+  save(); renderClassJobs();
+}
+function addClassJob(){
+  const name = prompt('新增職務名稱？（例如：🌱 澆花）');
+  if(!name||!name.trim()) return;
+  classJobs.push({id:generateId(), name:name.trim(), assignedIds:[]});
+  save(); renderClassJobs();
+  toast(`✅ 已新增職務：${name.trim()}`);
+}
+function renameClassJob(id){
+  const job = classJobs.find(j=>j.id===id);
+  if(!job) return;
+  const newName = prompt('修改職務名稱：', job.name);
+  if(!newName||!newName.trim()) return;
+  job.name = newName.trim();
+  save(); renderClassJobs();
+}
+function removeClassJob(id){
+  if(!confirm('確定要刪除此職務嗎？')) return;
+  classJobs = classJobs.filter(j=>j.id!==id);
+  save(); renderClassJobs();
+}
+function clearAllClassJobs(){
+  if(!confirm('確定要清空所有學生的職務指派嗎？')) return;
+  classJobs.forEach(j=>j.assignedIds=[]);
+  save(); renderClassJobs();
+  toast('🗑 已清空所有分配');
+}
+function randomAssignClassJobs(){
+  if(students.length===0){ toast('尚無學生資料'); return; }
+  ensureClassJobDefaults();
+  if(classJobs.length===0){ toast('尚無職務，請先新增'); return; }
+  if(!confirm('確定要隨機重新分配所有班級工作嗎？')) return;
+  classJobs.forEach(j=>j.assignedIds=[]);
+  const shuffled = [...students].sort(()=>Math.random()-.5);
+  shuffled.forEach((s,i)=>{
+    classJobs[i%classJobs.length].assignedIds.push(s.id);
+  });
+  save(); renderClassJobs();
+  toast('🎲 已隨機分配班級工作');
+}
+
 // ─── 班級互助小組（組長輪替、互相照顧、先自行解決再找老師）───
 function ensureMutualAidDefaults(){
   if(mutualAidGroups.length===0){
@@ -8367,19 +8826,21 @@ function applyMonthlySettlement(){
   const { period, rows } = monthlySettleData;
   let totalStarGroups = 0;
   const settlementSkipped = [];
+  const changedMembers = [];
   rows.forEach(r=>{
     if(r.currentAvg===null) return; // 這組沒成績資料，不建立基準、不加星
     if(r.stars>0){
       const members = (r.group.studentIds||[]).map(id=>students.find(s=>s.id===id)).filter(Boolean);
       members.forEach(s=>{
         if(hasPendingRepair(s)){ settlementSkipped.push(s.name); return; }
-        s.stars = (s.stars||0) + r.stars;
+        grantStars(s, r.stars); // 修正：用 grantStars 才會正確計算抽選機會進度
+        changedMembers.push(s);
       });
       totalStarGroups++;
     }
     groupMonthlySnapshot[r.group.id] = { period, avg: r.currentAvg };
   });
-  save(); renderStudents(); updateStats(); renderMutualAidGroups();
+  saveStarsFor(changedMembers); save(); renderStudents(); updateStats(); renderMutualAidGroups();
   closeModal('monthlySettleModal');
   const skipNote = settlementSkipped.length ? `（⚠️ ${settlementSkipped.join('、')} 修復任務未完成，沒有加）` : '';
   toast(totalStarGroups>0 ? `🏆 已套用本月進步星星，共有 ${totalStarGroups} 組進步、記錄新基準！${skipNote}` : '📌 已記錄本月基準（這次還沒有組達到進步標準）');
@@ -8565,7 +9026,7 @@ function suggestStarFromTrend(studentId, btnEl, label, sheetName, n){
   if(s.stars>=120 && !s.badges.includes('🌊浪人')) s.badges.push('🌊浪人');
   if(s.stars>=250 && !s.badges.includes('⚡閃電')) s.badges.push('⚡閃電');
   if(s.stars>=400 && !s.badges.includes('🌟星王')) s.badges.push('🌟星王');
-  save(); renderStudents(); updateStats();
+  saveStarsFor(s); save(); renderStudents(); updateStats();
   toast(`⭐ 已幫 ${s.name} 加 1 顆星！（${label}，記錄在夥伴名冊的星星紀錄裡）`);
   renderMutualAidGroups(); // 重新整理提醒清單/小組卡片上的按鈕狀態，避免同一筆資料被重複加星
   if(quizTrendStudentId === studentId) renderQuizTrend(); // 如果走勢圖視窗正開著這個學生，按鈕也要立刻變成「已加過」
@@ -8743,13 +9204,14 @@ function quickAddMutualAidNote(text){
     if(hitMilestone.stars > 0){
       members.forEach(s=>{
         if(hasPendingRepair(s)){ mutualAidSkipped.push(s.name); return; }
-        s.stars += hitMilestone.stars;
+        grantStars(s, hitMilestone.stars); // 修正：用 grantStars 才會正確計算抽選機會進度
       });
       renderStudents(); updateStats();
     }
-    save();
+    saveStarsFor(members); save();
     setTimeout(()=>{
       confetti();
+      if(typeof charReact==='function') charReact('happy');
       const skipNote = mutualAidSkipped.length ? `（⚠️ ${mutualAidSkipped.join('、')} 修復任務未完成，沒有加）` : '';
       toast(`🎉 ${g.name} 一起達成「${hitMilestone.label}」！${hitMilestone.stars>0 ? `全組每人 +${hitMilestone.stars} 顆星！${skipNote}` : '繼續加油！'}`);
     }, 300);
@@ -8983,6 +9445,7 @@ function runOfficerLeaderMonthlyAward(){
     if(hasPendingRepair(s)){ if(!skipped.includes(s.name)) skipped.push(s.name); return; }
     // 改走跟手動加星一樣的 grantStars()，這樣月底獎勵也會正確累積「潛能抽選」的進度，不會被跳過
     grantStars(s, amt);
+    saveStarsFor(s);
     awarded = true;
     s.log = s.log || [];
     s.log.push({ id: generateId(), reason, amt, date: todayStr });
@@ -9059,7 +9522,7 @@ function addGrade(){
   else if(score>=80){ grantStars(s,2); toast(`✨ ${s.name} 成績良好，自動獲得 2 顆星！`); }
   else if(score>=70){ grantStars(s,1); toast(`👍 ${s.name} 成績不錯，自動獲得 1 顆星！`); }
   else { toast(`📝 成績已登記！繼續加油！`); }
-  save(); renderGrades(); renderStudents(); updateStats();
+  saveStarsFor(s); save(); renderGrades(); renderStudents(); updateStats();
   nameEl.value='';
   scoreEl.value='';
 }
@@ -9088,7 +9551,7 @@ function renderLeaderboard(){
     const rankIcon=i===0?'🥇':i===1?'🥈':i===2?'🥉':'#'+(i+1);
     const div=document.createElement('div');
     div.className='lb-row';
-    div.innerHTML=`<div class="lb-rank ${rankClass}">${rankIcon}</div><div style="font-size:1rem;flex-shrink:0;">${s.avatar}</div><div class="lb-name">${s.name} <span style="font-size:.68rem;color:#94a3b8;">${s.sid}</span></div><div class="lb-stars"><span class="s">⭐</span>${s.stars}</div>`;
+    div.innerHTML=`<div class="lb-rank ${rankClass}">${rankIcon}</div><div style="font-size:1rem;flex-shrink:0;">${s.avatar}</div><div class="lb-name">${s.name}${s.seatNo ? ` <span style="font-size:.68rem;color:#94a3b8;">${s.seatNo}號</span>` : ''}</div><div class="lb-stars"><span class="s">⭐</span>${s.stars}</div>`;
     lb.appendChild(div);
   });
   if(!sorted.length) lb.innerHTML='<div style="text-align:center;padding:40px;color:#94a3b8;font-weight:700;">還沒有學生喔！</div>';
@@ -9128,6 +9591,39 @@ function renderGameLeaderboard(){
       container.appendChild(div);
     });
     if(!rows.length) container.innerHTML = '<div style="text-align:center;padding:20px;color:#94a3b8;font-weight:700;">還沒有人玩過語詞練習遊戲喔！</div>';
+  }).catch(()=>{
+    container.innerHTML = '<div style="text-align:center;padding:20px;color:#94a3b8;font-weight:700;">讀取失敗，稍後再試</div>';
+  });
+}
+
+function renderMathGameLeaderboard(){
+  const container = document.getElementById('mathGameLeaderboard');
+  if(!container) return;
+  if(!(useCloud && db)){
+    container.innerHTML = '<div style="text-align:center;padding:20px;color:#94a3b8;font-weight:700;">雲端連線未啟用，暫時看不到遊戲紀錄</div>';
+    return;
+  }
+  db.ref('class306/gameScores').get().then(snap=>{
+    const data = snap.exists() ? (snap.val()||{}) : {};
+    const rows = students.map(s=>{
+      const rec = data[s.id] || {};
+      let bestMath = 0;
+      // 支援 math 或 mathgame 路徑
+      const mathRec = rec.math || rec.mathgame || {};
+      Object.values(mathRec).forEach(v=>{ if(typeof v === 'number' && v > bestMath) bestMath = v; });
+      return { s, bestMath };
+    }).filter(r => r.bestMath > 0)
+      .sort((a,b)=> b.bestMath - a.bestMath);
+    container.innerHTML = '';
+    rows.forEach((r,i)=>{
+      const rankClass=i===0?'gold':i===1?'silver':i===2?'bronze':'';
+      const rankIcon=i===0?'🥇':i===1?'🥈':i===2?'🥉':'#'+(i+1);
+      const div=document.createElement('div');
+      div.className='lb-row';
+      div.innerHTML=`<div class="lb-rank ${rankClass}">${rankIcon}</div><div style="font-size:1rem;flex-shrink:0;">${r.s.avatar||'🙂'}</div><div class="lb-name">${r.s.name}${r.s.seatNo ? ` <span style="font-size:.68rem;color:#94a3b8;">${r.s.seatNo}號</span>` : ''}</div><div class="lb-stars"><span class="s">🔢</span>${r.bestMath}分</div>`;
+      container.appendChild(div);
+    });
+    if(!rows.length) container.innerHTML = '<div style="text-align:center;padding:20px;color:#94a3b8;font-weight:700;">還沒有人玩過數學遊戲喔！（需要 mathgame.html 將分數存到 Firebase）</div>';
   }).catch(()=>{
     container.innerHTML = '<div style="text-align:center;padding:20px;color:#94a3b8;font-weight:700;">讀取失敗，稍後再試</div>';
   });
@@ -9462,16 +9958,17 @@ function undoLastWheelSpin(){
   if(!lastSpinRecord){ toast('⚠️ 沒有可以撤銷的抽選紀錄'); return; }
   if(!confirm(`確定要撤銷「${lastSpinRecord.studentName}」剛剛抽到的「${lastSpinRecord.resultLabel}」嗎？\n\n星星、抽選機會都會恢復成抽選前的狀態。`)) return;
 
+  const modifiedWheelStudents = [];
   Object.entries(lastSpinRecord.starDeltas).forEach(([id, delta])=>{
     const s = students.find(x=>x.id==id);
-    if(s) s.stars = Math.max(0, s.stars - delta);
+    if(s){ s.stars = Math.max(0, s.stars - delta); modifiedWheelStudents.push(s); }
   });
   Object.entries(lastSpinRecord.spinChanceDeltas).forEach(([id, delta])=>{
     const s = students.find(x=>x.id==id);
-    if(s) s.spinChances = Math.max(0, (s.spinChances||0) - delta);
+    if(s){ s.spinChances = Math.max(0, (s.spinChances||0) - delta); if(!modifiedWheelStudents.includes(s)) modifiedWheelStudents.push(s); }
   });
 
-  save(); renderStudents(); updateStats(); populateWheelSelect();
+  saveStarsFor(modifiedWheelStudents); save(); renderStudents(); updateStats(); populateWheelSelect();
   clearInterval(wheelResultTimerInterval); wheelResultTimerRunning = false;
   document.getElementById('wheelResult').style.display = 'none';
   document.getElementById('undoSpinBtn').style.display = 'none';
@@ -9541,7 +10038,7 @@ function setupPendingStarAwardsListener(){
       const s = students.find(x=>x.id==award.studentId);
       if(s){
         const gotIt = grantStars(s, award.amount||0);
-        save(); renderStudents(); updateStats(); populateWheelSelect();
+        saveStarsFor(s); save(); renderStudents(); updateStats(); populateWheelSelect();
         if(gotIt){
           toast(`🎮 ${s.name} 完成了語詞遊戲挑戰，獲得 ${award.amount||0} 顆星！`);
           confetti();
@@ -9642,7 +10139,7 @@ function undoLastDartThrow(){
     s.stars = Math.max(0, s.stars - lastDartRecord.starsAdded);
     s.spinChances = Math.max(0, (s.spinChances||0) - lastDartRecord.spinChanceDelta);
   }
-  save(); renderStudents(); updateStats(); populateDartSelect();
+  if(s) saveStarsFor(s); save(); renderStudents(); updateStats(); populateDartSelect();
   document.getElementById('dartResult').style.display = 'none';
   document.getElementById('undoDartBtn').style.display = 'none';
   toast(`↩️ 已撤銷「${lastDartRecord.studentName}」的這次飛鏢挑戰`);
@@ -10334,9 +10831,10 @@ function confirmMissionApply(){
     s.log = s.log||[];
     s.log.push({id:generateId(), reason:`${m.icon} ${m.title}`, amt:m.pts, date:new Date().toLocaleDateString('zh-TW')});
   });
-  save(); renderStudents(); updateStats();
+  const awardedMissionTargets = targets.filter(s=>!missionSkipped.includes(s.name));
+  saveStarsFor(awardedMissionTargets); save(); renderStudents(); updateStats();
   closeModal('missionApplyModal');
-  const awardedNames = targets.filter(s=>!missionSkipped.includes(s.name)).map(s=>s.name).join('、');
+  const awardedNames = awardedMissionTargets.map(s=>s.name).join('、');
   const skipNote = missionSkipped.length ? `（⚠️ ${missionSkipped.join('、')} 修復任務未完成，自動跳過沒有加）` : '';
   toast(awardedNames
     ? `🎉 ${awardedNames} 完成「${m.title}」任務，各獲得 ${m.pts} 顆星！${skipNote}`
@@ -10418,7 +10916,11 @@ async function initApp() {
     if (race === '__TIMEOUT__') {
       console.warn('資料載入超過 25 秒，改用本機備份，並提醒老師');
       cloudSyncHadIssue = true;
-      students = JSON.parse(localStorage.getItem('cls_students')||'[]');
+      // 相容新（dict）與舊（array）兩種學生格式
+      const rawS2 = JSON.parse(localStorage.getItem('cls_students')||'[]');
+      students = Array.isArray(rawS2) ? rawS2
+               : (rawS2 && typeof rawS2 === 'object') ? Object.values(rawS2)
+               : [];
       grades = JSON.parse(localStorage.getItem('cls_grades')||'[]');
       classMilestoneClaimed = parseInt(localStorage.getItem('cls_classMilestone')||'0');
       classTrophies = JSON.parse(localStorage.getItem('cls_classTrophies')||'[]');
@@ -10976,6 +11478,326 @@ function deleteEssayRecord(id) {
   renderEssayList();
   toast('🗑️ 已刪除');
 }
+
+// ─────────────── 海報派任（非洲海報）───────────────
+const POSTER_STATUS_LABELS = { none:'未開始', progress:'進行中', done:'已完成' };
+const POSTER_STATUS_COLORS = { none:'#f1f5f9', progress:'#fef3c7', done:'#dcfce7' };
+const POSTER_STATUS_ICONS  = { none:'📋', progress:'✏️', done:'✅' };
+
+function renderPosterStatus(){
+  const container = document.getElementById('posterStudentList');
+  if(!container) return;
+  const sorted = [...students].sort((a,b)=>parseInt(a.seatNo||99)-parseInt(b.seatNo||99));
+  container.innerHTML = sorted.map(s=>{
+    const st = posterStatus[s.id] || 'none';
+    const color = POSTER_STATUS_COLORS[st];
+    const icon  = POSTER_STATUS_ICONS[st];
+    const label = POSTER_STATUS_LABELS[st];
+    return `<div style="background:${color};border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px;border:2px solid ${st==='done'?'#86efac':st==='progress'?'#fde68a':'#e2e8f0'};">
+      <span style="font-size:1.1rem;">${s.avatar||'🙂'}</span>
+      <div style="flex:1;">
+        <div style="font-weight:800;font-size:.87rem;">${s.seatNo||'?'}號 ${s.name}</div>
+        <div style="font-size:.74rem;color:#64748b;">${icon} ${label}</div>
+      </div>
+      <div style="display:flex;gap:5px;">
+        ${Object.keys(POSTER_STATUS_LABELS).map(k=>`<button onclick="setPosterStatus(${s.id},'${k}')"
+          style="border:none;border-radius:8px;padding:4px 8px;font-size:.72rem;cursor:pointer;
+          background:${st===k?'#334155':'#fff'};color:${st===k?'#fff':'#64748b'};
+          font-weight:${st===k?'800':'500'};border:1.5px solid ${st===k?'#334155':'#cbd5e1'};">
+          ${POSTER_STATUS_ICONS[k]}</button>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+  updatePosterStats();
+}
+
+function updatePosterStats(){
+  const stats = { none:0, progress:0, done:0 };
+  students.forEach(s=>{ stats[posterStatus[s.id]||'none']++; });
+  const el = document.getElementById('posterStatsBar');
+  if(el) el.innerHTML = `📋 未開始：<strong>${stats.none}</strong>　✏️ 進行中：<strong>${stats.progress}</strong>　✅ 已完成：<strong>${stats.done}</strong> / ${students.length} 人`;
+}
+
+function setPosterStatus(studentId, status){
+  posterStatus[studentId] = status;
+  save();
+  renderPosterStatus();
+}
+
+function resetAllPosterStatus(){
+  if(!confirm('確定要重置所有學生的海報狀態嗎？')) return;
+  posterStatus = {};
+  save();
+  renderPosterStatus();
+  toast('🔄 已重置所有海報狀態');
+}
+
+function markAllPosterDone(){
+  if(!confirm('確定要將所有學生標記為「已完成」嗎？')) return;
+  students.forEach(s=>{ posterStatus[s.id] = 'done'; });
+  save();
+  renderPosterStatus();
+  toast('✅ 已將所有人標記為完成！');
+}
+
+// ─────────────── 造句展示頁 ───────────────
+function renderSentenceShowcase(){
+  const container = document.getElementById('sentenceShowcase');
+  if(!container) return;
+  const starred = sentenceRecords.filter(r=>r.starred);
+  const others  = sentenceRecords.filter(r=>!r.starred);
+  const sorted  = [...starred, ...others];
+  if(!sorted.length){
+    container.innerHTML = '<div style="text-align:center;padding:30px;color:#94a3b8;font-weight:700;">還沒有任何造句紀錄，請先新增！</div>';
+    return;
+  }
+  container.innerHTML = sorted.map(r=>{
+    const s = students.find(x=>String(x.id)===String(r.studentId));
+    const name = s ? `${s.seatNo||'?'}號 ${s.name}` : '未知學生';
+    const avatar = s ? (s.avatar||'🙂') : '🙂';
+    return `<div style="background:${r.starred?'#fffbeb':'#f8fafc'};border:2px solid ${r.starred?'#fbbf24':'#e2e8f0'};border-radius:14px;padding:14px 16px;position:relative;">
+      ${r.starred?'<span style="position:absolute;top:10px;right:12px;font-size:1.1rem;">⭐</span>':''}
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <span style="font-size:1.1rem;">${avatar}</span>
+        <span style="font-weight:800;font-size:.85rem;color:#334155;">${name}</span>
+        <span style="font-size:.72rem;color:#94a3b8;margin-left:auto;padding-right:${r.starred?'20px':'0'};">${r.date||''}</span>
+      </div>
+      <div style="font-size:.92rem;color:#1e293b;line-height:1.8;border-left:3px solid ${r.starred?'#fbbf24':'#cbd5e1'};padding-left:12px;">${r.text||''}</div>
+      <div style="display:flex;gap:6px;margin-top:10px;justify-content:flex-end;">
+        <button onclick="toggleSentenceStar('${r.id}')" style="border:none;border-radius:8px;padding:4px 10px;font-size:.75rem;cursor:pointer;background:${r.starred?'#fef3c7':'#f1f5f9'};color:${r.starred?'#92400e':'#64748b'};">${r.starred?'取消精選':'⭐ 精選'}</button>
+        <button onclick="deleteSentence('${r.id}')" style="border:none;border-radius:8px;padding:4px 10px;font-size:.75rem;cursor:pointer;background:#fee2e2;color:#dc2626;">刪除</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openAddSentenceModal(){
+  const sel = document.getElementById('sentenceStudentSelect');
+  if(sel){
+    const sorted = [...students].sort((a,b)=>parseInt(a.seatNo||99)-parseInt(b.seatNo||99));
+    sel.innerHTML = sorted.map(s=>`<option value="${s.id}">${s.seatNo||'?'}號 ${s.name}</option>`).join('');
+  }
+  document.getElementById('sentenceText').value = '';
+  openModal('addSentenceModal');
+}
+
+function saveSentence(){
+  const studentId = document.getElementById('sentenceStudentSelect').value;
+  const text = document.getElementById('sentenceText').value.trim();
+  if(!text){ toast('⚠️ 請輸入造句內容'); return; }
+  if(!studentId){ toast('⚠️ 請選擇學生'); return; }
+  sentenceRecords.push({
+    id: generateId(),
+    studentId,
+    text,
+    date: new Date().toLocaleDateString('zh-TW'),
+    starred: false
+  });
+  save();
+  closeModal('addSentenceModal');
+  renderSentenceShowcase();
+  toast('✅ 造句已新增！');
+}
+
+function toggleSentenceStar(id){
+  const r = sentenceRecords.find(x=>x.id===id);
+  if(r){ r.starred = !r.starred; save(); renderSentenceShowcase(); }
+}
+
+function deleteSentence(id){
+  if(!confirm('確定要刪除這筆造句嗎？')) return;
+  sentenceRecords = sentenceRecords.filter(r=>r.id!==id);
+  save();
+  renderSentenceShowcase();
+  toast('🗑️ 已刪除');
+}
+
+// ─────────────── 出場券升級 / 306規範大冒險 ───────────────
+const RULE_306 = [
+  { key:'rule1', icon:'🌱', label:'願意嘗試', desc:'勇於面對新事物，不怕犯錯' },
+  { key:'rule2', icon:'💛', label:'照顧自己和大家', desc:'注意自己的安全，也關心同學' },
+  { key:'rule3', icon:'🗣️', label:'勇敢說出來', desc:'有想法、有困難，都能開口說' }
+];
+
+function getTodayKey(){ return new Date().toISOString().split('T')[0]; }
+
+function renderExitTicketPage(){
+  const container = document.getElementById('exitTicketGrid');
+  if(!container) return;
+  const today = getTodayKey();
+  const sorted = [...students].sort((a,b)=>parseInt(a.seatNo||99)-parseInt(b.seatNo||99));
+  container.innerHTML = sorted.map(s=>{
+    const recs = (exitTicketRecords[s.id] || {})[today] || [];
+    const doneCount = recs.length;
+    const allDone = doneCount >= 3;
+    return `<div style="background:${allDone?'#f0fdf4':'#f8fafc'};border:2px solid ${allDone?'#86efac':'#e2e8f0'};border-radius:14px;padding:12px 14px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+        <span style="font-size:1.1rem;">${s.avatar||'🙂'}</span>
+        <div>
+          <div style="font-weight:800;font-size:.85rem;">${s.seatNo||'?'}號 ${s.name}</div>
+          <div style="font-size:.72rem;color:#94a3b8;">${allDone?'🎫 已完成出場券':'今日進度：'+doneCount+'/3'}</div>
+        </div>
+        ${allDone?'<span style="margin-left:auto;font-size:1.3rem;">🎫</span>':''}
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        ${RULE_306.map((rule,i)=>{
+          const checked = recs.includes(i+1);
+          return `<button onclick="toggleExitRule(${s.id},${i+1})"
+            style="flex:1;min-width:0;border:none;border-radius:9px;padding:5px 4px;font-size:.72rem;cursor:pointer;text-align:center;
+            background:${checked?'#22c55e':'#f1f5f9'};color:${checked?'#fff':'#64748b'};font-weight:${checked?'800':'500'};
+            transition:all .15s;">
+            ${rule.icon} ${rule.label}
+          </button>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+  updateExitTicketStats();
+}
+
+function toggleExitRule(studentId, ruleNum){
+  const today = getTodayKey();
+  if(!exitTicketRecords[studentId]) exitTicketRecords[studentId] = {};
+  const dayRec = exitTicketRecords[studentId][today] || [];
+  const idx = dayRec.indexOf(ruleNum);
+  if(idx >= 0) dayRec.splice(idx, 1);
+  else dayRec.push(ruleNum);
+  exitTicketRecords[studentId][today] = dayRec;
+  // 全勾完自動加星
+  if(dayRec.length >= 3){
+    const s = students.find(x=>x.id===studentId||String(x.id)===String(studentId));
+    if(s && !exitTicketRecords[studentId]._rewarded_today){
+      exitTicketRecords[studentId]._rewarded_today = today;
+      grantStars(s, 1);
+      s.log = s.log||[];
+      s.log.push({id:generateId(), reason:'出場券完成（三條規範都打卡）', amt:1, date:new Date().toLocaleDateString('zh-TW')});
+      saveStarsFor(s);
+      toast(`🎫 ${s.name} 完成出場券！獲得 1 顆星！`);
+    }
+  }
+  save();
+  renderExitTicketPage();
+}
+
+function updateExitTicketStats(){
+  const today = getTodayKey();
+  const doneCount = students.filter(s=>{
+    const recs = (exitTicketRecords[s.id]||{})[today]||[];
+    return recs.length >= 3;
+  }).length;
+  const el = document.getElementById('exitTicketStats');
+  if(el) el.textContent = `今日完成出場券：${doneCount} / ${students.length} 人`;
+}
+
+function resetTodayExitTickets(){
+  if(!confirm('確定要重置今天所有學生的出場券打卡嗎？')) return;
+  const today = getTodayKey();
+  Object.keys(exitTicketRecords).forEach(sid=>{
+    if(exitTicketRecords[sid]) {
+      delete exitTicketRecords[sid][today];
+      delete exitTicketRecords[sid]._rewarded_today;
+    }
+  });
+  save();
+  renderExitTicketPage();
+  toast('🔄 今日出場券已重置');
+}
+</script>
+
+<!-- ─── 角色動畫浮動小工具 ─── -->
+<div id="charAnimWidget" onclick="charCycleOrHide(event)" title="點一下換角色，長按隱藏">
+  <img id="charBody"       class="char-layer" src="" alt="">
+  <img id="charEyesLayer"  class="char-layer" src="" alt="">
+  <img id="charMouthLayer" class="char-layer char-mouth-layer" src="" alt="">
+</div>
+<div id="charNameBadge"></div>
+
+<script>
+(function(){
+  /* ── 設定 ── */
+  const CHARS = [
+    { id: 'gosig', label: '歌仔戲' },
+    { id: 'long',  label: '小龍'   },
+    { id: 'mali',  label: '小馬'   },
+    { id: 'panda', label: '熊貓'   },
+  ];
+  const BASE_URL = ''; // 相對路徑（圖片與 index.html 同目錄）
+  let charIdx    = parseInt(localStorage.getItem('cls_charIdx') || '0') % CHARS.length;
+  let blinkTimer = null;
+  let hidden     = localStorage.getItem('cls_charHidden') === '1';
+  let longPressTimer = null;
+
+  const widget    = document.getElementById('charAnimWidget');
+  const bodyImg   = document.getElementById('charBody');
+  const eyesImg   = document.getElementById('charEyesLayer');
+  const mouthImg  = document.getElementById('charMouthLayer');
+  const nameBadge = document.getElementById('charNameBadge');
+
+  function imgPath(charId, part) {
+    return BASE_URL + charId + '_' + part + '.png';
+  }
+
+  function applyChar() {
+    const c = CHARS[charIdx];
+    bodyImg.src  = imgPath(c.id, 'body');
+    eyesImg.src  = imgPath(c.id, 'eyes_open');
+    mouthImg.src = imgPath(c.id, 'mouth');
+    nameBadge.textContent = c.label;
+    widget.style.display   = hidden ? 'none' : 'block';
+    nameBadge.style.display = hidden ? 'none' : 'block';
+    restartBlink();
+  }
+
+  function restartBlink() {
+    if (blinkTimer) clearInterval(blinkTimer);
+    if (hidden) return;
+    // 每隔 2.5–5 秒眨一次眼
+    blinkTimer = setInterval(doBlink, 2500 + Math.random() * 2500);
+  }
+
+  function doBlink() {
+    const c = CHARS[charIdx];
+    eyesImg.src = imgPath(c.id, 'eyes_closed');
+    setTimeout(() => {
+      if (!hidden) eyesImg.src = imgPath(c.id, 'eyes_open');
+    }, 120);
+  }
+
+  // 點擊：換角色
+  function charCycleOrHide(e) {
+    charIdx = (charIdx + 1) % CHARS.length;
+    localStorage.setItem('cls_charIdx', charIdx);
+    applyChar();
+  }
+
+  // 讓外部函式（如加星星）可以呼叫角色反應
+  window.charReact = function(type) {
+    if (hidden) return;
+    const c = CHARS[charIdx];
+    // 閉眼再睜眼（開心）
+    eyesImg.src = imgPath(c.id, 'eyes_closed');
+    widget.classList.add('char-talking');
+    setTimeout(() => { eyesImg.src = imgPath(c.id, 'eyes_open'); }, 180);
+    setTimeout(() => { widget.classList.remove('char-talking'); }, 900);
+  };
+
+  // 初始化
+  applyChar();
+
+  // 長按 1.2 秒 → 隱藏/顯示
+  widget.addEventListener('pointerdown', () => {
+    longPressTimer = setTimeout(() => {
+      hidden = !hidden;
+      localStorage.setItem('cls_charHidden', hidden ? '1' : '0');
+      applyChar();
+      if (!hidden) toast('🐾 角色動畫已顯示（點擊換角色，長按隱藏）');
+    }, 1200);
+  });
+  widget.addEventListener('pointerup',    () => clearTimeout(longPressTimer));
+  widget.addEventListener('pointerleave', () => clearTimeout(longPressTimer));
+  // 把長按啟動的隱藏狀態同步到 onclick 裡不要換角色
+  widget._longPress = false;
+})();
 </script>
 </body>
 </html>
