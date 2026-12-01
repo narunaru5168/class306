@@ -6989,8 +6989,8 @@ async function restoreFromFirebaseBackup(dateKey) {
     students = val.students.map(s=>({
       id: s.id||generateId(), seatNo:s.seatNo, name:s.name, gender:s.gender||'',
       stars:s.stars||0, log:s.log||[], role:s.role||'', note:s.note||'',
-      avatar: (students.find(x=>x.id===s.id)||{}).avatar || avatarsBoy[0],
-      badges:[], sid:s.seatNo
+      avatar: (students.find(x=>x.id===s.id)||{}).avatar || s.avatar || '🦁',
+      badges:s.badges||[], sid:s.sid||s.seatNo
     }));
     rosterWasAutoSeeded = false; // 明確標記這是正常資料
     save();
@@ -7458,7 +7458,25 @@ function batchGrantSpinChance(){
   toggleBatchMode();
 }
 
+// 修復壞掉的星星徽章字串（表情符號被截斷成亂碼，例如「��新芽」）→ 還原成標準徽章，並去除重複
+function fixBrokenBadges(){
+  const std=['🌱新芽','🌊浪人','⚡閃電','🌟星王'];
+  (students||[]).forEach(st=>{
+    if(!Array.isArray(st.badges)) return;
+    const out=[];
+    st.badges.forEach(b=>{
+      let v=b;
+      if(typeof b==='string' && !std.includes(b)){
+        const hit=std.find(x=>b.endsWith(x.slice(2)) && b.length<=x.length+2 && /[\ud800-\udfff\ufffd]/.test(b.slice(0,b.length-(x.length-2))));
+        if(hit) v=hit;
+      }
+      if(!out.includes(v)) out.push(v);
+    });
+    st.badges=out;
+  });
+}
 function renderStudents(){
+  try{ fixBrokenBadges(); }catch(e){}
   const grid=document.getElementById('studentGrid');
   const none=document.getElementById('noStudents');
   grid.innerHTML='';
@@ -7492,7 +7510,7 @@ function renderStudents(){
       <div class="avatar-stamp-caption">No. ${s.seatNo||'—'} · Class306</div>
       ${s.role ? `<div class="role-badge">${getRoleEmoji(s.role)} ${getRoleLabel(s.role)}</div>` : ''}
       <div class="name" ${batchMode?'':`onclick="renameStudent(${s.id})" style="cursor:pointer;" title="點擊修改姓名"`}>${s.name} ${batchMode?'':'<span style="font-size:.7em;opacity:.5;">✏️</span>'}</div>
-      <div class="sid">學號 ${s.sid}</div>
+      <div class="sid">${s.sid ? '學號 '+s.sid : (s.seatNo ? '座號 '+s.seatNo : '')}</div>
       <div class="trait-badge-row">${(s.traitBadges||[]).slice(-5).map(b=>`<span title="${b.label}">${b.emoji}</span>`).join('')}</div>
       <div class="badge-row">${(s.badges||[]).slice(-3).map(b=>`<span class="badge">${b}</span>`).join('')}${effortBadgesHtml}</div>
       <div style="font-size:.68rem;font-weight:800;color:#16a34a;margin-bottom:2px;" title="這個不會被修復任務鎖住，只要沒有新的行為扣分就會一直累積">${streakText}</div>
@@ -7956,9 +7974,10 @@ function saveTrait(){
 
 // ③ 修復任務 & 扣星
 let subStarTarget=null, subType='normal', selectedRepair='';
+var subStarDir='sub'; // 'add' 或 'sub'（合併時遺失的變數，沒宣告會讓「確認扣星」直接報錯沒反應）
 function openSubStarModal(id){
   subStarTarget=id;
-  subType='normal'; selectedRepair='';
+  subType='normal'; selectedRepair=''; subStarDir='sub';
   const s=students.find(x=>x.id===id);
   document.getElementById('subStarName').textContent=s.name;
   document.getElementById('subStarAmt').value=1;
@@ -16031,7 +16050,7 @@ db.ref('class306/savedAt').on('value', async (snap) => {
     toast('🔄 其他裝置已更新，同步中…');
     try {
       await loadData();
-      renderStudentList();
+      renderStudents(); updateStats();
       toast('✅ 已同步最新資料');
     } catch(e) {
       console.warn('[即時同步] 同步失敗', e);
