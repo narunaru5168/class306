@@ -226,6 +226,7 @@ body.noisy .status{color:#fca5a5;text-shadow:0 0 25px rgba(252,165,165,0.8)}
 }
 #flash.go{animation:flashAnim 0.5s ease-out forwards}
 @keyframes flashAnim{0%{opacity:1}100%{opacity:0}}
+
 </style>
 </head>
 <body>
@@ -270,40 +271,18 @@ body.noisy .status{color:#fca5a5;text-shadow:0 0 25px rgba(252,165,165,0.8)}
 
 <!-- Start Screen -->
 <div id="startScreen">
+  <div id="charPicker" style="text-align:center;margin:6px 0 10px;position:relative;z-index:5;"></div>
   <div class="char-wrap" style="margin-bottom:16px;">
     <div class="zzz-layer">
       <div class="zzz">z</div>
       <div class="zzz">z</div>
       <div class="zzz">Z</div>
     </div>
-    <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <radialGradient id="bg0" cx="50%" cy="80%" r="50%">
-          <stop offset="0%" stop-color="#7c3aed" stop-opacity="0.25"/>
-          <stop offset="100%" stop-color="#7c3aed" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-      <ellipse cx="100" cy="175" rx="65" ry="18" fill="url(#bg0)"/>
-      <circle cx="52" cy="62" r="29" fill="#b08050"/><circle cx="148" cy="62" r="29" fill="#b08050"/>
-      <circle cx="52" cy="62" r="19" fill="#f0d4a8"/><circle cx="148" cy="62" r="19" fill="#f0d4a8"/>
-      <circle cx="100" cy="115" r="83" fill="#c8a070"/>
-      <circle cx="80" cy="90" r="22" fill="rgba(255,255,255,0.07)"/>
-      <ellipse cx="100" cy="140" rx="35" ry="25" fill="#edd8b0"/>
-      <ellipse cx="100" cy="128" rx="12" ry="8.5" fill="#5a3020"/>
-      <ellipse cx="97" cy="126" rx="4.5" ry="3" fill="rgba(255,255,255,0.28)"/>
-      <path d="M68 105 Q76 97 84 105" stroke="#5a3020" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-      <path d="M116 105 Q124 97 132 105" stroke="#5a3020" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-      <line x1="70" y1="103" x2="67" y2="97" stroke="#5a3020" stroke-width="2.5" stroke-linecap="round"/>
-      <line x1="82" y1="103" x2="85" y2="97" stroke="#5a3020" stroke-width="2.5" stroke-linecap="round"/>
-      <line x1="118" y1="103" x2="115" y2="97" stroke="#5a3020" stroke-width="2.5" stroke-linecap="round"/>
-      <line x1="130" y1="103" x2="133" y2="97" stroke="#5a3020" stroke-width="2.5" stroke-linecap="round"/>
-      <path d="M88 146 Q100 156 112 146" stroke="#5a3020" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-      <ellipse cx="68" cy="130" rx="13" ry="8" fill="rgba(255,130,80,0.28)"/>
-      <ellipse cx="132" cy="130" rx="13" ry="8" fill="rgba(255,130,80,0.28)"/>
-    </svg>
+    <img id="spBody" src="" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;">
+    <img id="spEyes" src="" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;">
   </div>
   <div class="start-title">靜悄悄挑戰</div>
-  <div class="start-sub">保持安靜，讓小熊繼續甜甜睡夢<br>安靜時進度條前進，太吵了牠就會醒來喔 🌙</div>
+  <div class="start-sub">保持安靜，讓牠繼續甜甜睡夢<br>安靜時進度條前進，太吵了牠就會醒來喔 🌙</div>
   <button class="start-btn" onclick="startListening()">🎤 開始挑戰</button>
 </div>
 
@@ -319,7 +298,12 @@ body.noisy .status{color:#fca5a5;text-shadow:0 0 25px rgba(252,165,165,0.8)}
     <!-- Exclamation -->
     <div class="exclaim" id="exclaimEl">❗</div>
 
-    <svg id="charSVG" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <div id="pngChar" onclick="cycleChar()" style="position:absolute;inset:0;cursor:pointer;" title="點一下換角色">
+      <img id="pcBody"  src="" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;">
+      <img id="pcEyes"  src="" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;">
+      <img id="pcMouth" src="" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;">
+    </div>
+    <svg id="charSVG" style="display:none" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <radialGradient id="bgGlow" cx="50%" cy="80%" r="50%">
           <stop offset="0%" stop-color="#7c3aed" stop-opacity="0.25"/>
@@ -593,6 +577,7 @@ function loop(now){
 function wakeUp(){
   if(!sleeping) return;
   sleeping=false;
+  setCharState(false);
   document.body.classList.add('noisy');
   document.getElementById('eyesSleep').setAttribute('display','none');
   document.getElementById('eyesAwake').setAttribute('display','block');
@@ -604,6 +589,7 @@ function wakeUp(){
 function goToSleep(){
   if(sleeping) return;
   sleeping=true;
+  setCharState(true);
   quietAt=null;
   document.body.classList.remove('noisy');
   document.getElementById('eyesSleep').setAttribute('display','block');
@@ -612,6 +598,35 @@ function goToSleep(){
   document.getElementById('mouthAwake').setAttribute('display','none');
   setStatus('安靜中～ 🌙');
 }
+
+/* ── 角色（四張疊圖：身體／閉眼／睜眼／嘴巴）── */
+const CHARS=[{id:'gosig',label:'🐶 金毛小狗'},{id:'long',label:'🐉 藍色飛龍'},{id:'mali',label:'🦸 英雄小狗'},{id:'panda',label:'🐼 熊貓'}];
+let charIdx=0; try{ charIdx=(parseInt(localStorage.getItem('cls_charIdx')||'0')||0)%CHARS.length; }catch(e){}
+function setCharState(asleep){
+  const c=CHARS[charIdx].id;
+  document.getElementById('pcBody').src=c+'_body.png';
+  document.getElementById('pcEyes').src=c+(asleep?'_eyes_closed.png':'_eyes_open.png');
+  document.getElementById('pcMouth').style.display=asleep?'none':'block';
+  document.getElementById('pcMouth').src=c+'_mouth.png';
+  const sb=document.getElementById('spBody'), se=document.getElementById('spEyes');
+  if(sb){ sb.src=c+'_body.png'; se.src=c+'_eyes_closed.png'; }
+}
+function cycleChar(){
+  charIdx=(charIdx+1)%CHARS.length;
+  try{ localStorage.setItem('cls_charIdx',charIdx); }catch(e){}
+  setCharState(sleeping);
+  renderCharPicker();
+}
+function pickChar(i){
+  charIdx=i%CHARS.length;
+  try{ localStorage.setItem('cls_charIdx',charIdx); }catch(e){}
+  setCharState(sleeping); renderCharPicker();
+}
+function renderCharPicker(){
+  const box=document.getElementById('charPicker'); if(!box) return;
+  box.innerHTML=CHARS.map((c,i)=>`<button onclick="event.stopPropagation();pickChar(${i})" style="margin:0 4px;padding:6px 14px;border-radius:999px;border:2px solid ${i===charIdx?'#facc15':'rgba(255,255,255,.35)'};background:${i===charIdx?'rgba(250,204,21,.25)':'rgba(255,255,255,.08)'};color:#fff;font-size:.95rem;font-weight:700;cursor:pointer;font-family:inherit;">${c.label}</button>`).join('');
+}
+setCharState(true); renderCharPicker();
 function setStatus(txt){ document.getElementById('statusText').textContent=txt; }
 
 // ========== DISPLAYS ==========
@@ -675,7 +690,7 @@ function resetChallenge(){
   fc.getContext('2d').clearRect(0,0,fc.width,fc.height);
 
   quietSec=0; wallSec=0; running=true;
-  sleeping=true; noiseAt=null; quietAt=null;
+  sleeping=true; setCharState(true); noiseAt=null; quietAt=null;
   updateProgressDisplay();
   goToSleep();
   clearInterval(wallInt);

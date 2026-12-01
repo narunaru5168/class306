@@ -14,7 +14,7 @@
 ## 檔案
 - index.html 主網站
 - social-game.html 社會闖關（含出場券，出場券不在主選單）
-- quiet.html 靜悄悄全螢幕挑戰（角色分層圖）
+- quiet.html 靜悄悄全螢幕挑戰（4 角色可選：金毛小狗 gosig／藍色飛龍 long／英雄小狗 mali／熊貓 panda，各 4 張 PNG；右上方按鈕切換，記在 cls_charIdx）
 - wordgame.html 語詞貪食蛇（含「⭐ 明星造句挑戰」）；mathgame.html、vote.html、essay.html、poster_layout.html
 - 角色圖 16 張：gosig、long、mali、panda × body／eyes_open／eyes_closed／mouth（1920×1920 透明圖層，直接疊加不可裁切縮放）
 
@@ -29,7 +29,7 @@
 
 ## 好運抽抽樂（轉盤）新增獎項（2026-12-01）
 - 日記題目那格每天只會有 1 位同學抽到（記在該電腦瀏覽器）
-- 自主選擇：🖍️黑板塗鴉權、🙈反轉格｜身份榮耀：📸英雄合照（機率較低）｜連結歸屬：🎯全班安靜挑戰（3 分鐘、成功全班+1）、🎭模仿秀（猜中者+1）
+- 自主選擇：🖍️黑板塗鴉權、🙈反轉格｜身份榮耀：📸英雄合照（機率較低）｜連結歸屬：🎯全班安靜挑戰（機率低 weight 1、每天只會出現一次 cls_quietDrawDate；抽到只顯示提醒＋按鈕跳到靜悄悄頁，上課時再做，不再現場倒數）、🎭模仿秀（猜中者+1）
 - 驚喜趣味：🎲骰子加星（最多 3）、🔮隨機任務卡（完成+1）、🔮預言家（猜今天誰最多星，猜中+2，放學前按「揭曉」）｜語文創意：✍️出題權（開啟明星造句新增視窗）
 - 英雄合照：照片縮成 640px JPEG 存在 Firebase `class306/heroPhotos`（不用傳 GitHub）；轉盤頁「📸 英雄合照牆」可看、下載、刪除
 - 預言紀錄存在該電腦瀏覽器 `cls_prophecies` 與 Firebase `class306/prophecies`

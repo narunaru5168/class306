@@ -2139,7 +2139,7 @@ document.body && (document.body.scrollLeft = 0);
         💌 寫一張感謝卡給任何一位同學<br>
         🔄 這節課跟好朋友換位子坐<br>
         💬 找一位同學說一句感謝或鼓勵的話<br>
-        🎯 全班安靜挑戰：全班安靜 3 分鐘成功，全班一起加 1 顆星<br>
+        🎯 全班安靜挑戰：抽到後上課時到「靜悄悄」頁挑戰，成功全班加星（機率低、一天只會出現一次）<br>
         🎭 模仿秀：用動作演出，全班猜，猜中的同學加 1 顆星
       </div>
     </div>
@@ -13670,7 +13670,7 @@ const wheelSegments=[
   {label:'🖍️ 黑板塗鴉權', color:'#A855F7', weight:2}, // 🎭 自主選擇類
   {label:'🙈 反轉格', color:'#A855F7', weight:2}, // 🎭 自主選擇類：換抽到的人幫老師出一個全班一起做的動作
   {label:'📸 英雄合照', color:'#FFD93D', weight:1}, // 🌟 身份榮耀類（機率較低）：和老師拍 pose 照，貼上英雄合照牆
-  {label:'🎯 全班安靜挑戰', color:'#5BB8F5', weight:2}, // 🤝 連結歸屬類：安靜 3 分鐘成功，全班加星
+  {label:'🎯 全班安靜挑戰', color:'#5BB8F5', weight:1}, // 🤝 連結歸屬類：機率低、每天只會出現一次，上課時到靜悄悄頁進行
   {label:'🎭 模仿秀', color:'#5BB8F5', weight:2}, // 🤝 連結歸屬類：比動作讓全班猜，猜中的人加 1 顆星
   {label:'🎲 骰子加星', color:'#FF6B6B', weight:2}, // 🎲 驚喜/趣味類：擲到幾點加幾顆（最多 3 顆）
   {label:'🔮 隨機任務卡', color:'#FF6B6B', weight:2}, // 🎲 驚喜/趣味類
@@ -13694,11 +13694,13 @@ function incDiaryDrawCount(){
   drawWheel(wheelAngle); // 重繪轉盤，讓日記格即時消失
 }
 const DIARY_DRAW_MAX = 1; // 每日最多幾位同學可以抽到日記題目（1＝只要有人抽到，今天就不會再出現）
+function quietDrawnToday(){ try{ return localStorage.getItem('cls_quietDrawDate')===getTodayStr(); }catch(e){ return false; } }
+function markQuietDrawn(){ try{ localStorage.setItem('cls_quietDrawDate', getTodayStr()); }catch(e){} drawWheel(wheelAngle); }
 function getEffectiveSegments(){
-  if(getTodayDiaryCount() >= DIARY_DRAW_MAX){
-    return wheelSegments.map(s => s.label.includes('日記題目') ? {...s, weight:0} : s);
-  }
-  return wheelSegments;
+  const noDiary = getTodayDiaryCount() >= DIARY_DRAW_MAX, noQuiet = quietDrawnToday();
+  if(!noDiary && !noQuiet) return wheelSegments;
+  return wheelSegments.map(s =>
+    (noDiary && s.label.includes('日記題目')) || (noQuiet && s.label.includes('全班安靜挑戰')) ? {...s, weight:0} : s);
 }
 let wheelAngle=0, spinning=false;
 function drawWheel(angle=0){
@@ -13918,7 +13920,6 @@ function spinWheel(){
 const WHEEL_TASK_CARDS = ['對隔壁同學微笑，並說「今天也請多指教」','幫老師擦黑板','說出三個今天學到的詞','幫全班發一次作業','大聲念出今天的日期和星期','幫同學撿起掉在地上的東西','稱讚三位同學','幫老師整理講桌','跟全班說一個今天的好消息','帶全班做 5 下伸展操','說出一個課文裡的成語並解釋意思','把自己座位周圍的地面整理乾淨','幫全班倒一次資源回收','用最有精神的聲音喊一次「306 加油」'];
 const WHEEL_MIMIC_TOPICS = ['一種動物','一個職業','一種運動','一種交通工具','一種水果','一個課文裡的角色','一種家電','一種天氣'];
 let wheelCtx = { sid:null, addDelta:null };
-let wheelQuietTimer = null;
 function wheelGrant(stuId, amt, reason){
   const s = students.find(x=>x.id==stuId); if(!s) return false;
   const g = grantStars(s, amt); if(g === false) return false;
@@ -13934,7 +13935,6 @@ function wheelStudentOptions(){
 }
 function wheelExtraHandler(result, sid, res, addDelta){
   wheelCtx = { sid, addDelta };
-  clearInterval(wheelQuietTimer);
   const s = students.find(x=>x.id==sid); const name = s ? s.name : '這位同學';
   const L = result.label;
   const add = html => res.insertAdjacentHTML('beforeend', `<div style="text-align:left;margin-top:10px;font-size:.92rem;font-weight:700;color:#334155;line-height:1.7;">${html}</div>`);
@@ -13951,7 +13951,8 @@ function wheelExtraHandler(result, sid, res, addDelta){
   } else if(L.includes('英雄合照')){
     add(`📸 ${name} 要和老師拍英雄合照！擺一個最帥／最可愛的 pose～<br><input type="file" id="heroPhotoInput" accept="image/*" capture="environment" style="display:none" onchange="heroPhotoPicked(this)"><div style="text-align:center;">${wheelBtn('📸 拍照／選擇照片上傳','document.getElementById(\'heroPhotoInput\').click()','#d97706')}${wheelBtn('🖼️ 看英雄合照牆','openHeroPhotoWall()','#92400e')}</div><div id="heroPhotoMsg" style="text-align:center;font-size:.85rem;color:#64748b;"></div>`);
   } else if(L.includes('全班安靜挑戰')){
-    add(`🎯 全班一起安靜 3 分鐘，成功就全班加 1 顆星！<div id="wheelQuietClock" style="text-align:center;font-size:2.2rem;font-weight:900;color:#2563eb;">03:00</div><div style="text-align:center;" id="wheelQuietBtns">${wheelBtn('▶️ 開始 3 分鐘','wheelQuietStart()','#2563eb')}</div>`);
+    markQuietDrawn();
+    add(`🎯 全班安靜挑戰！今天不用現在做～<br>👉 請在<b>上課時間</b>（不是下課）開「靜悄悄」，全班安靜達標就全班一起加星。<br><span style="font-size:.8rem;color:#64748b;font-weight:600;">今天這格已出現過，不會再抽到。</span><div style="text-align:center;">${wheelBtn('🤫 前往靜悄悄頁','showPage("quiet")','#2563eb')}</div>`);
   } else if(L.includes('模仿秀')){
     add(`🎭 ${name} 用動作演出一個東西（不能出聲音），全班舉手猜！<br><span id="wheelMimicTopic" style="color:#64748b;font-weight:600;">不知道演什麼？按「幫我想題目」。</span><div style="text-align:center;">${wheelBtn('💡 幫我想題目','wheelMimicTopic()','#64748b')}</div><div style="margin-top:6px;">猜中的同學：<select id="wheelMimicGuesser" style="border:2px solid #e2e8f0;border-radius:8px;padding:5px 8px;font-family:inherit;">${wheelStudentOptions()}</select>${wheelBtn('🎉 猜中了，加 1 顆星','wheelMimicWin()','#16a34a','wheelMimicWinBtn')}</div>`);
   } else if(L.includes('預言家')){
@@ -14002,34 +14003,6 @@ function wheelMimicWin(){
   const ok = wheelGrant(sel.value, 1, '🎭 模仿秀猜中');
   const b = wheelEl('wheelMimicWinBtn'); if(b){ b.disabled = true; b.textContent = ok ? `✅ ${g?g.name:''} 加 1 顆星` : '⚠️ 有修復任務，沒有加星'; }
   if(ok) confetti();
-}
-function wheelQuietStart(){
-  const clock = wheelEl('wheelQuietClock'); const btns = wheelEl('wheelQuietBtns'); if(!clock) return;
-  try{ ensureCorrectionTimerAudioCtx(); }catch(e){}
-  const endAt = Date.now() + 180*1000;
-  if(btns) btns.innerHTML = wheelBtn('❌ 失敗了（提早結束）','wheelQuietEnd(false)','#94a3b8');
-  clearInterval(wheelQuietTimer);
-  wheelQuietTimer = setInterval(()=>{
-    const remain = Math.max(0, Math.round((endAt - Date.now())/1000));
-    const c = wheelEl('wheelQuietClock'); if(!c){ clearInterval(wheelQuietTimer); return; }
-    c.textContent = String(Math.floor(remain/60)).padStart(2,'0') + ':' + String(remain%60).padStart(2,'0');
-    if(remain <= 0){ clearInterval(wheelQuietTimer); try{ playCorrectionTimerAlarm(); }catch(e){}
-      const b = wheelEl('wheelQuietBtns'); if(b) b.innerHTML = '時間到！全班有保持安靜嗎？<br>' + wheelBtn('✅ 成功！全班加 1 顆星','wheelQuietEnd(true)','#16a34a') + wheelBtn('❌ 沒成功','wheelQuietEnd(false)','#94a3b8'); }
-  }, 250);
-}
-function wheelQuietEnd(success){
-  clearInterval(wheelQuietTimer);
-  const b = wheelEl('wheelQuietBtns');
-  if(!success){ if(b) b.innerHTML = '這次沒成功，下次再挑戰！💪'; return; }
-  const skipped = [];
-  students.forEach(st=>{
-    if(hasPendingRepair(st)){ skipped.push(st.name); return; }
-    const g = grantStars(st, 1); if(g === false) return;
-    st.log = st.log||[]; st.log.push({id:generateId(), reason:'🎯 全班安靜挑戰成功', amt:1, date:new Date().toLocaleDateString('zh-TW')});
-    if(wheelCtx.addDelta) wheelCtx.addDelta(st.id, 1);
-  });
-  save(); renderStudents(); updateStats(); confetti();
-  if(b) b.innerHTML = '🎉 成功！全班加 1 顆星' + (skipped.length ? `<br><span style="font-size:.8rem;color:#b45309;">（${skipped.join('、')} 還有修復任務，這次沒加）</span>` : '');
 }
 function wheelProphecySubmit(){
   if(wheelCtx.prophDone) return;
