@@ -843,6 +843,10 @@ document.body && (document.body.scrollLeft = 0);
       <label>扣除數量</label>
       <input type="number" id="subStarAmt" min="1" max="10" value="1">
     </div>
+    <div class="form-group" style="margin-bottom:12px;">
+      <label>原因說明（可自己輸入，選填）</label>
+      <input type="text" id="subStarNote" maxlength="60" placeholder="例如：上課講話、忘記帶課本…" style="width:100%;">
+    </div>
     <div id="repairTaskSection" style="display:none;">
       <div style="font-weight:700;font-size:.88rem;color:#d97706;margin-bottom:6px;">🔧 指派修復任務（完成後可賺回星星）</div>
       <div class="repair-list" id="repairList"></div>
@@ -7981,6 +7985,7 @@ function openSubStarModal(id){
   const s=students.find(x=>x.id===id);
   document.getElementById('subStarName').textContent=s.name;
   document.getElementById('subStarAmt').value=1;
+  const _n=document.getElementById('subStarNote'); if(_n) _n.value='';
   document.getElementById('repairTaskSection').style.display='none';
   document.getElementById('repairCustomWrap').style.display='none';
   document.getElementById('repairCustomInput').value='';
@@ -8055,6 +8060,8 @@ function confirmSubStar(){
   } else if(subType==='behavior') {
     toast(`🔴 ${s.name} 行為扣分 ${actualAmt} 顆星`);
   } else { toast(`－ ${s.name} 一般調整，扣除 ${actualAmt} 顆星`); }
+  const _note=((document.getElementById('subStarNote')||{}).value||'').trim();
+  if(_note) reasonText += (subType==='behavior'&&selectedRepair ? `（${_note}）` : `：${_note}`);
   if(subType==='behavior'){
     // 行為問題重新計一次「連續保持天數」的起點，讓這個鼓勵指標能忠實反映最近的狀況
     s.lastBehaviorIncidentAt = Date.now();
