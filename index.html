@@ -2773,8 +2773,9 @@ document.body && (document.body.scrollLeft = 0);
   <div id="quietCelebrate" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:10001;flex-direction:column;align-items:center;justify-content:center;overflow-y:auto;padding:20px 0;">
     <canvas id="quietFireworks" style="position:fixed;inset:0;pointer-events:none;z-index:10002;"></canvas>
     <div style="position:relative;z-index:10003;display:flex;flex-direction:column;align-items:center;width:100%;max-width:400px;padding:0 20px;">
-      <div style="font-size:4rem;margin-bottom:8px;animation:qBounce .6s ease-in-out infinite alternate;">🎉</div>
-      <div style="font-size:2rem;font-weight:900;color:#fbbf24;margin-bottom:14px;text-shadow:0 0 30px rgba(251,191,36,.6);">挑戰成功！</div>
+      <div id="quietCelEmoji" style="font-size:4rem;margin-bottom:8px;animation:qBounce .6s ease-in-out infinite alternate;">🎉</div>
+      <div id="quietCelTitle" style="font-size:2rem;font-weight:900;color:#fbbf24;margin-bottom:14px;text-shadow:0 0 30px rgba(251,191,36,.6);">挑戰成功！</div>
+      <div id="quietCelSub" style="font-size:1rem;color:rgba(255,255,255,.75);margin-bottom:12px;line-height:1.7;text-align:center;"></div>
 
       <!-- 星星結果卡 -->
       <div id="quietResultCard" style="background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.2);border-radius:20px;padding:18px 28px;margin-bottom:14px;width:100%;text-align:center;">
@@ -2797,7 +2798,8 @@ document.body && (document.body.scrollLeft = 0);
         cursor:pointer;font-family:inherit;letter-spacing:1px;
         box-shadow:0 6px 25px rgba(251,191,36,.5);margin-bottom:8px;width:100%;
       ">⭐ 全班加 1 顆星！</button>
-      <div id="quietStarMsg" style="font-size:.85rem;color:#fde68a;min-height:1.4em;margin-bottom:12px;text-align:center;"></div>
+      <button id="quietPenaltyBtn" onclick="quietApplyPenalty()" style="display:none;background:linear-gradient(135deg,#991b1b,#dc2626);border:none;border-radius:50px;color:white;padding:14px 40px;font-size:1.05rem;font-weight:900;cursor:pointer;font-family:inherit;letter-spacing:1px;margin-bottom:8px;width:100%;">全班扣 1 顆星</button>
+      <div id="quietStarMsg" style=""font-size:.85rem;color:#fde68a;min-height:1.4em;margin-bottom:12px;text-align:center;"></div>
       <div style="display:flex;gap:12px;width:100%;">
         <button onclick="quietResetChallenge()" style="flex:1;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.3);color:white;border-radius:50px;padding:11px 10px;font-size:.9rem;font-weight:800;cursor:pointer;font-family:inherit;">🔄 再挑戰</button>
         <button onclick="closeQuietOverlay()" style="flex:1;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.2);color:rgba(255,255,255,.7);border-radius:50px;padding:11px 10px;font-size:.9rem;font-weight:700;cursor:pointer;font-family:inherit;">↩️ 回到網站</button>
@@ -10357,6 +10359,7 @@ async function qStartMic(){
       const m=String(Math.floor(qWallSec/60)).padStart(2,'0');
       const s=String(qWallSec%60).padStart(2,'0');
       document.getElementById('quietTimerDisplay').textContent=m+':'+s;
+      qCheckTimeLimit();
     },1000);
     qPrevTime=performance.now();
     qRaf=requestAnimationFrame(qLoop);
@@ -10499,6 +10502,11 @@ function qCelebrate(){
     stars=0; starEmoji='😅'; starLabel=`被吵醒 ${qWakeCount} 次，繼續加油！`;
   }
   qAwardStars=stars;
+  const _ce=document.getElementById('quietCelEmoji'); if(_ce) _ce.textContent='🎉';
+  const _ct=document.getElementById('quietCelTitle'); if(_ct) _ct.textContent='挑戰成功！';
+  const _pb=document.getElementById('quietPenaltyBtn'); if(_pb) _pb.style.display='none';
+  const _rc=document.getElementById('quietResultCard'); if(_rc) _rc.style.display='';
+  const _sb0=document.getElementById('quietStarAllBtn'); if(_sb0) _sb0.style.display='';
   document.getElementById('quietCelSub').innerHTML=
     `全班保持安靜 ${mins} 分鐘！<br><span style="font-size:1.3rem;letter-spacing:2px;">${starEmoji}</span><br><span style="font-size:.85rem;">${starLabel}</span>`;
   // 更新結果卡
@@ -10531,6 +10539,45 @@ function qCelebrate(){
   qLaunchFireworks();
 }
 
+// ── 時間上限／未達標：上限＝max(目標×2, 目標+2分鐘)，超時 → 失敗，老師按鈕確認後全班扣 1 顆星 ──
+const Q_FAIL_PENALTY=1;
+function qTimeLimitSec(){ return Math.max(qGoalSec*2, qGoalSec+120); }
+function qCheckTimeLimit(){
+  if(qRunning && qQuietSec<qGoalSec && qWallSec>=qTimeLimitSec()) qFail();
+}
+function qFail(){
+  qRunning=false; cancelAnimationFrame(qRaf); clearInterval(qWallInt);
+  if(qMode==='mini'){
+    document.getElementById('quietMini').style.display='none';
+    const ov=document.getElementById('quietOverlay'); ov.style.display='flex'; qMode='full';
+  }
+  const mins=Math.round(qTimeLimitSec()/60);
+  document.getElementById('quietCelEmoji').textContent='😢';
+  document.getElementById('quietCelTitle').textContent='挑戰失敗…';
+  document.getElementById('quietCelSub').innerHTML=`${mins} 分鐘內沒有達成目標<br>下次大家一起加油！`;
+  const rc=document.getElementById('quietResultCard'); if(rc) rc.style.display='none';
+  document.getElementById('quietStarAllBtn').style.display='none';
+  const pb=document.getElementById('quietPenaltyBtn'); pb.style.display=''; pb.disabled=false; pb.textContent=`全班扣 ${Q_FAIL_PENALTY} 顆星`;
+  document.getElementById('quietStarMsg').textContent='';
+  document.getElementById('quietCelebrate').style.display='flex';
+}
+function quietApplyPenalty(){
+  const pb=document.getElementById('quietPenaltyBtn'); if(!pb||pb.disabled) return;
+  pb.disabled=true;
+  const today=new Date().toLocaleDateString('zh-TW'), mins=Math.round(qGoalSec/60);
+  let n=0;
+  students.forEach(s=>{
+    const actual=Math.min(Q_FAIL_PENALTY, s.stars||0);
+    s.stars=(s.stars||0)-actual;
+    s.log=s.log||[];
+    s.log.push({id:generateId(),reason:`🤫 靜悄悄挑戰未達標（${mins}分鐘）`,amt:-actual,date:today});
+    n++;
+  });
+  save(); renderStudents(); updateStats();
+  pb.textContent='✅ 已扣星';
+  document.getElementById('quietStarMsg').innerHTML=`${n} 位同學各扣了 ${Q_FAIL_PENALTY} 顆星（星星不會扣到 0 以下）`;
+}
+
 function quietGrantAllStars(){
   const btn=document.getElementById('quietStarAllBtn');
   const msg=document.getElementById('quietStarMsg');
@@ -10541,7 +10588,9 @@ function quietGrantAllStars(){
   const amt=qAwardStars||1;
   const wakeNote=qWakeCount===0?'完美靜音':`被吵醒${qWakeCount}次`;
   let count=0;
+  const lockedNames=[];
   students.forEach(s=>{
+    if(typeof hasPendingRepair==='function' && hasPendingRepair(s)){ lockedNames.push(s.name); return; } // 星星鎖住中
     s.stars=(s.stars||0)+amt;
     s.log=s.log||[];
     s.log.push({id:generateId(),reason:`🤫 靜悄悄挑戰（${mins}分鐘，${wakeNote}）`,amt,date:today});
@@ -10550,7 +10599,7 @@ function quietGrantAllStars(){
   save(); renderStudents(); updateStats();
   btn.textContent=`✅ 已加 ${amt} 顆星！`;
   btn.style.background='linear-gradient(135deg,#065f46,#059669)';
-  msg.innerHTML=`🌟 ${count} 位同學各加了 ${amt} 顆星！`;
+  msg.innerHTML=`🌟 ${count} 位同學各加了 ${amt} 顆星！`+(lockedNames.length?`<br><span style="color:#fca5a5">🔒 ${lockedNames.join('、')} 星星鎖住中，這次沒加</span>`:'');
 }
 
 function quietResetChallenge(){
@@ -10574,6 +10623,7 @@ function quietResetChallenge(){
     const m=String(Math.floor(qWallSec/60)).padStart(2,'0');
     const s=String(qWallSec%60).padStart(2,'0');
     document.getElementById('quietTimerDisplay').textContent=m+':'+s;
+    qCheckTimeLimit();
   },1000);
   qPrevTime=performance.now();
   qRaf=requestAnimationFrame(qLoop);
