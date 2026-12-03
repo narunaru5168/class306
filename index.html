@@ -7617,7 +7617,7 @@ function renderGrowthLogList(s){
     const positive = (e.amt||0) >= 0;
     return `
     <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:${positive?'#f0fdf4':'#fef2f2'};">
-      <div style="font-weight:800;font-size:.85rem;color:${positive?'#16a34a':'#dc2626'};min-width:44px;">${positive?'+':''}${e.amt}⭐</div>
+      <div style="font-weight:800;font-size:.85rem;color:${positive?'#16a34a':'#dc2626'};min-width:44px;">${(e.amt||0)===0?'🔓':(positive?'+':'')+e.amt+'⭐'}</div>
       <div style="flex:1;font-size:.78rem;color:#555;">${e.reason||'-'}<div style="font-size:.7rem;color:#94a3b8;">${e.date||''}</div></div>
       <button class="btn" style="background:#fff;border:1px solid #cbd5e1;color:#555;font-size:.72rem;padding:4px 10px;" onclick="undoLogEntry(${s.id},${e._idx})">↩️ 復原</button>
     </div>`;
@@ -8172,7 +8172,7 @@ function openRepairTasksModal(studentId){
       <div style="background:#fff7ed;border-radius:10px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div>
           <div style="font-weight:800;font-size:.9rem;color:#9a3412;">🔧 ${t.task}</div>
-          <div style="font-size:.74rem;color:#94a3b8;margin-top:2px;">${t.date}指派，完成後可退回 ${t.deductedStars||1} 顆星</div>
+          <div style="font-size:.74rem;color:#94a3b8;margin-top:2px;">${t.date}指派，${t.auto?'完成後解鎖星星（不退星）':'完成後可退回 '+(t.deductedStars||1)+' 顆星'}</div>
         </div>
         <button class="btn btn-success" style="font-size:.78rem;padding:6px 12px;flex-shrink:0;" onclick="completeRepair(${studentId},${t.idx}); openRepairTasksModal(${studentId});">✅ 標記完成</button>
       </div>`).join('');
@@ -8183,7 +8183,7 @@ function completeRepair(studentId, taskIdx){
   const s=students.find(x=>x.id===studentId);
   if(!s||!s.repairTasks[taskIdx]) return;
   s.repairTasks[taskIdx].done=true;
-  grantStars(s, s.repairTasks[taskIdx].deductedStars||1);
+  if(!s.repairTasks[taskIdx].auto) grantStars(s, s.repairTasks[taskIdx].deductedStars||1);
   saveStarsFor(s); save(); renderStudents(); updateStats();
   toast(`✅ ${s.name} 完成修復任務，星星賺回來了！`);
   confetti();
@@ -8942,11 +8942,18 @@ function settleCorrectionTracker(id){
     s.stars = Math.max(0, s.stars - penalty);
     s.log = s.log||[];
     s.log.push({id:generateId(), reason:`📝 ${t.name}（未完成）`, amt:-actual, date:new Date().toLocaleDateString('zh-TW')});
+    // 未交／未完成 → 鎖住星星：指派一個「補交」修復任務，補交後在追蹤表把他的座號點亮才會自動解鎖
+    if(penalty>0){
+      s.repairTasks = s.repairTasks||[];
+      if(!s.repairTasks.some(r=>r.trackerId===t.id && !r.done)){
+        s.repairTasks.push({task:`補交／完成：${t.name}`, deductedStars:0, date:new Date().toLocaleDateString(), done:false, trackerId:t.id, auto:true});
+      }
+    }
   });
   t.settled = true;
   t.settledAt = new Date().toLocaleDateString('zh-TW');
   saveStarsFor([...doneStudents, ...undoneStudents]); save(); renderStudents(); updateStats(); renderCorrectionTrackers();
-  toast(`🎯 已結算「${t.name}」！完成 +${reward}顆星、未完成 -${penalty}顆星`);
+  toast(`🎯 已結算「${t.name}」！完成 +${reward}顆星、未完成 -${penalty}顆星（未完成者星星已鎖住，補交後在追蹤表點亮座號即解鎖）`);
 }
 function addCorrectionTracker(){
   const name = prompt('這份追蹤表叫什麼名字？（例如：第3課習寫本、閱讀任務闖關、數學習作P.12…可以是任何用途）');
@@ -8974,6 +8981,16 @@ function toggleCorrectionSeat(trackerId, seatNo){
   t.doneSeats = t.doneSeats || [];
   const idx = t.doneSeats.indexOf(seatNo);
   if(idx===-1) t.doneSeats.push(seatNo); else t.doneSeats.splice(idx,1);
+  // 這個學生如果因為這份追蹤表被鎖住星星：點亮座號＝補交完成，自動解鎖；取消點亮則重新鎖住
+  const stu = students.find(x=>x.seatNo===seatNo);
+  if(stu && (stu.repairTasks||[]).some(r=>r.trackerId===t.id)){
+    const nowDone = t.doneSeats.includes(seatNo);
+    stu.repairTasks.forEach(r=>{ if(r.trackerId===t.id) r.done = nowDone; });
+    stu.log = stu.log||[];
+    stu.log.push({id:generateId(), reason:`📝 ${t.name}（${nowDone?'已補交，星星解鎖':'取消補交，星星重新鎖住'}）`, amt:0, date:new Date().toLocaleDateString('zh-TW')});
+    saveStarsFor(stu); renderStudents();
+    toast(nowDone ? `🔓 ${stu.name} 已補交，星星重新開放` : `🔒 ${stu.name} 星星重新鎖住`);
+  }
   save(); renderCorrectionTrackers();
 }
 
