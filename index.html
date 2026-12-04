@@ -13755,7 +13755,7 @@ const wheelSegments=[
   {label:'🎵 幫全班選一首午餐音樂', color:'#A855F7', weight:2}, // 🎭 自主選擇類
   {label:'📖 小日記放假一天', color:'#A855F7', weight:2}, // 🎭 自主選擇類
   {label:'👑 今日獵人隊長', color:'#FFD93D', weight:1}, // 🌟 身份榮耀類
-  {label:'📣 榮譽公告',     color:'#FFD93D', weight:2}, // 🌟 身份榮耀類
+  {label:'📣 榮譽公告',     color:'#FFD93D', weight:1}, // 🌟 身份榮耀類
   {label:'🎤 上台分享今天做得很棒的事', color:'#FFD93D', weight:2}, // 🌟 身份榮耀類
   {label:'🏅 自訂一個屬於自己的稱號', color:'#FFD93D', weight:2}, // 🌟 身份榮耀類
   {label:'👥 和好友合作任務', color:'#5BB8F5', weight:2}, // 🤝 連結歸屬類
@@ -13767,9 +13767,9 @@ const wheelSegments=[
   {label:'⭐ 加3顆星',      color:'#FF6B6B', weight:2}, // 🎲 驚喜/趣味類
   {label:'🌟 感謝有你，全班加一顆星', color:'#FF6B6B', weight:2}, // 🎲 驚喜/趣味類
   {label:'🙏 找一位老師說一句感謝的話（非導師）', color:'#FF6B6B', weight:2}, // 🎲 驚喜/趣味類
-  {label:'🎮 語詞遊戲挑戰', color:'#FF6B6B', weight:2}, // 🎲 驚喜/趣味類：90秒內拿到目標分數，額外得到星星
+  {label:'🎮 語詞遊戲挑戰', color:'#FF6B6B', weight:4}, // 🎲 驚喜/趣味類：90秒內拿到目標分數，額外得到星星
   {label:'💌 抽一張鼓勵小卡', color:'#f472b6', weight:3}, // 💌 鼓勵類：隨機抽一張鼓勵卡片，讓學生感受到被看見
-  {label:'📝 幫全班訂今天日記題目', color:'#34d399', weight:2}, // 📝 創意參與類：由這位同學決定今天全班的日記題目
+  {label:'📝 幫全班訂今天日記題目', color:'#34d399', weight:0.5}, // 📝 創意參與類：由這位同學決定今天全班的日記題目
   // ── 2026-12 新增 ──
   {label:'🖍️ 黑板塗鴉權', color:'#A855F7', weight:2}, // 🎭 自主選擇類
   {label:'🙈 反轉格', color:'#A855F7', weight:2}, // 🎭 自主選擇類：換抽到的人幫老師出一個全班一起做的動作
@@ -13901,6 +13901,7 @@ function spinWheel(){
   spinning=true;
   document.getElementById('spinBtn').disabled=true;
   document.getElementById('wheelResult').style.display='none';
+  { const _ex=document.getElementById('wheelExplain'); if(_ex) _ex.style.display='none'; }
   document.getElementById('undoSpinBtn').style.display='none';
   clearInterval(wheelResultTimerInterval); wheelResultTimerRunning = false; // 上一位同學的限時提醒還沒跑完就先清掉，避免跟這次搞混
   ensureCorrectionTimerAudioCtx(); // 學生點「開始轉」本身就是使用者互動，先借這個機會喚醒音效，等限時倒數結束才能順利響鈴
@@ -14008,6 +14009,7 @@ function spinWheel(){
       setTimeout(()=>{ const el=document.getElementById('diaryPromptInput'); if(el) el.focus(); }, 100);
     }
     wheelExtraHandler(result, sid, res, addStarDelta); // 2026-12 新增獎項
+    showWheelExplain(result.label, res); // 給學生看的白話說明
     toast('🎊 '+document.getElementById('wheelStudent').selectedOptions[0].text+' 獲得：'+result.label);
     confetti();
 
@@ -14037,6 +14039,49 @@ function wheelBtn(label, onclick, bg, id){ return `<button ${id?`id="${id}" `:''
 function wheelStudentOptions(){
   return [...students].sort((a,b)=>parseInt(a.seatNo||99)-parseInt(b.seatNo||99)).map(s=>`<option value="${s.id}">${s.seatNo?s.seatNo+'號 ':''}${s.name}</option>`).join('');
 }
+// ─── 給學生看的白話說明：抽到後顯示在結果下方（用關鍵字對應，找不到就不顯示）───
+const WHEEL_EXPLAIN = [
+  ['自由做10分鐘','🎨 老師同意後，你可以選一件安靜、不吵別人的事做 10 分鐘，例如畫畫、看書、做自己想做的作業。'],
+  ['午餐音樂','🎵 你可以挑一首適合午餐時間聽的歌（要乾淨、不吵），跟老師說，午餐時播給全班聽。'],
+  ['小日記放假','📖 今天的小日記你可以不用寫，休息一天！'],
+  ['獵人隊長','👑 今天你是全班的獵人隊長，要幫老師做小幫手、當大家的好榜樣。'],
+  ['榮譽公告','📣 老師會把你想說的一句話，貼在「班級榮譽牆」讓大家看見。想想要說什麼，例如：「我今天幫助了同學」。'],
+  ['上台分享','🎤 上台跟大家說一件「今天你覺得自己做得很棒」的事，說 1 分鐘就好。'],
+  ['自訂一個屬於自己的稱號','🏅 幫自己想一個很酷的稱號，例如「閱讀小達人」，老師會幫你放在你的卡片上。'],
+  ['合作任務','👥 找一位好朋友，兩個人一起完成老師給的小任務。'],
+  ['感謝卡','💌 拿一張小卡，寫幾句感謝的話給一位同學，再送給他。'],
+  ['換位子','🔄 這節課你可以跟好朋友換位子坐，記得下課前換回來。'],
+  ['說一句感謝或鼓勵','💬 找一位同學，大聲說一句謝謝或加油的話給他。'],
+  ['再轉一次','🎲 恭喜！你可以再轉一次，再多一次機會！'],
+  ['加3顆星','⭐ 你得到 3 顆星星，已經加到你的紀錄裡了！'],
+  ['全班加一顆星','🌟 因為有你，全班每個人都加 1 顆星！'],
+  ['找一位老師','🙏 去找一位「不是導師」的老師，對他說一句謝謝。'],
+  ['語詞遊戲挑戰','🎮 去玩一個語詞遊戲，限時內拿到目標分數，就可以額外得到星星！'],
+  ['鼓勵小卡','💌 老師會抽一張鼓勵小卡給你，讀一讀，收下大家對你的鼓勵。'],
+  ['日記題目','📝 今天全班的日記要寫什麼，由你來決定！想一個大家都能寫的題目，例如「我最喜歡的一天」。'],
+  ['黑板塗鴉權','🖍️ 你可以在黑板的一個角落畫畫 1 分鐘，要乾淨、友善，畫完要自己擦掉。'],
+  ['反轉格','🙈 今天換你當小老師！想一個全班可以一起做的小動作，帶大家做，例如「大家一起伸懶腰」。'],
+  ['英雄合照','📸 你可以和老師拍一張英雄 pose 的照片，照片會貼在「英雄合照牆」。'],
+  ['全班安靜挑戰','🎯 老師會在「上課時間」開靜悄悄挑戰，全班一起安靜到達標，大家就能加星星。'],
+  ['模仿秀','🎭 抽到的人只能用動作和表情（不能出聲音）演一個東西，讓全班猜；猜中的同學加 1 顆星。'],
+  ['骰子加星','🎲 按下擲骰子！擲到 1 點就加 1 顆，擲到幾點就加幾顆，最多加 3 顆星。'],
+  ['隨機任務卡','🔮 老師會給你一張任務卡，照著卡片上的指示去做就可以了。'],
+  ['預言家','🔮 猜一猜「今天誰會得到最多星星」，把名字寫下來。放學前揭曉，猜中就加 2 顆星！'],
+  ['出題權','✍️ 你可以幫「明星造句挑戰」出一題：想一個詞語，再寫一句有這個詞語的句子，讓同學來玩。']
+];
+function showWheelExplain(label, resEl){
+  let box=document.getElementById('wheelExplain');
+  if(!box){
+    box=document.createElement('div'); box.id='wheelExplain';
+    box.style.cssText='margin:10px auto 0;max-width:420px;background:#fffbeb;border:2px solid #fde68a;border-radius:14px;padding:10px 14px;font-size:.95rem;line-height:1.7;color:#78350f;text-align:left;';
+    resEl.insertAdjacentElement('afterend', box);
+  }
+  const hit=WHEEL_EXPLAIN.find(e=>label.includes(e[0]));
+  if(!hit){ box.style.display='none'; return; }
+  box.innerHTML='<b>💡 這是什麼？</b><br>'+hit[1];
+  box.style.display='block';
+}
+
 function wheelExtraHandler(result, sid, res, addDelta){
   wheelCtx = { sid, addDelta };
   const s = students.find(x=>x.id==sid); const name = s ? s.name : '這位同學';
