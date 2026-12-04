@@ -842,6 +842,7 @@ document.body && (document.body.scrollLeft = 0);
     <div class="form-group" style="margin-bottom:12px;">
       <label>扣除數量</label>
       <input type="number" id="subStarAmt" min="1" max="10" value="1">
+      <button type="button" class="btn" style="margin-top:6px;background:#fee2e2;color:#b91c1c;font-size:.8rem;padding:5px 12px;" onclick="document.getElementById('subStarAmt').value=3;document.getElementById('subStarNote').value='噪音汙染（下課尖叫、大聲吼叫）'">🔇 噪音汙染（扣 3 顆）</button>
     </div>
     <div class="form-group" style="margin-bottom:12px;">
       <label>原因說明（可自己輸入，選填）</label>
@@ -1888,6 +1889,16 @@ document.body && (document.body.scrollLeft = 0);
           <div style="font-weight:900;font-size:.98rem;color:#1E2A4A;">三、我需要時，我說出來</div>
           <div style="font-size:.84rem;color:#555;margin-top:2px;">想要幫助、想要休息、不懂的時候，開口說</div>
           <div style="font-size:.75rem;color:#94a3b8;margin-top:3px;">動作：手放嘴邊往外打開 🗣️</div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="border-left:5px solid #ef4444;padding:14px 16px;background:#fff7f7;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="font-size:1.6rem;flex-shrink:0;">🔇</div>
+        <div>
+          <div style="font-weight:900;font-size:.98rem;color:#1E2A4A;">四、下課不製造噪音汙染 <span style="font-size:.72rem;font-weight:800;color:#b91c1c;background:#fee2e2;border-radius:8px;padding:2px 8px;vertical-align:middle;">全班一起討論出來的約定</span></div>
+          <div style="font-size:.84rem;color:#555;margin-top:2px;">下課可以開心玩，但不尖叫、不大聲吼叫，讓大家都能舒服地休息</div>
+          <div style="font-size:.78rem;color:#b91c1c;font-weight:800;margin-top:4px;">🔇 發出尖叫、大聲吼叫的噪音汙染：扣 3 顆星（我們一起說好的）</div>
         </div>
       </div>
     </div>
@@ -6322,7 +6333,7 @@ let teamDailyChecks = { date: null, checks: {}, starsAwarded: {} };
 let teamDataLoaded = false; // 防止資料未載入前誤觸重置
 // checks: { studentId: { 項目名稱: true } }　starsAwarded: { teamId: { 項目名稱: true } } 防止同一天同一組同一項目重複加星
 // ─── 小組競賽「課堂秩序」自動抓違規：掃描學生今天的扣星紀錄，關鍵字對到的話就提醒老師、預設不給勾 ───
-const DISCIPLINE_KEYWORDS_DEFAULT = ['秩序','吵','鬧','喧嘩','聊天','講話','插話','頂嘴','不雅','奔跑','搗蛋','違規','罵','講不雅字','大聲','吵架','打架'];
+const DISCIPLINE_KEYWORDS_DEFAULT = ['秩序','吵','鬧','喧嘩','聊天','講話','插話','頂嘴','不雅','奔跑','搗蛋','違規','罵','講不雅字','大聲','吵架','打架','噪音','尖叫','吼叫'];
 let disciplineKeywords = []; // 老師可以自訂，第一次使用時會帶入 DISCIPLINE_KEYWORDS_DEFAULT
 let weeklyTodos = {};     // { '週一': [{id,text,priority,note,done}], ... } 班級一週待辦
 // ─── 幸運詩籤（好運抽抽樂轉盤的加碼內容）───
