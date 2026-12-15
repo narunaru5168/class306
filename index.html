@@ -2143,7 +2143,7 @@ document.body && (document.body.scrollLeft = 0);
         📣 榮譽公告(在班級榮譽牆公開一句話)<br>
         🎤 上台分享今天做得很棒的事<br>
         🏅 自訂一個屬於自己的稱號<br>
-        📸 英雄合照（機率較低）：和老師拍一張 pose 照，貼上英雄合照牆
+        📸 英雄合照（機率較低）：和同學一起拍一張 pose 照，貼上英雄合照牆
       </div>
     </div>
 
@@ -3006,6 +3006,20 @@ document.body && (document.body.scrollLeft = 0);
     <div id="cnActFilter" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;"></div>
     <div id="cnActs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;"></div>
   </div>
+</div>
+
+<div id="page-fieldtrip" class="page">
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+    <span class="section-title" style="margin-bottom:0;">🚌 校外教學（分組＋遊覽車座位）</span>
+    <select id="ftTripSelect" onchange="ftSwitchTrip(this.value)" style="padding:7px 12px;border-radius:10px;border:2px solid #cbd5e1;font-weight:700;"></select>
+    <button class="btn btn-primary" style="font-size:.8rem;padding:7px 14px;" onclick="ftNewTrip()">➕ 新增一次校外教學</button>
+    <button class="btn" style="background:#eef2ff;color:#4338ca;font-size:.8rem;padding:7px 14px;" onclick="ftCopyTrip()">📋 複製這一次（下次直接改）</button>
+    <button class="btn" style="background:#fee2e2;color:#b91c1c;font-size:.8rem;padding:7px 14px;" onclick="ftDeleteTrip()">🗑️ 刪除</button>
+  </div>
+  <div style="font-size:.84rem;color:#94a3b8;margin-bottom:12px;line-height:1.7;">
+    用法：① 填基本資料、勾請假同學、加隨行家長 → ② 按「🎲 自動分組」再手動微調（<b>點一個人，再點要去的那一組</b>）→ ③ 到下面排遊覽車座位 → ④ 列印給家長和學生。每次校外教學各自一份，之後只要「複製這一次」再修改就好。
+  </div>
+  <div id="ftBody"></div>
 </div>
 
 <div id="page-seating" class="page">
@@ -6386,11 +6400,11 @@ let readingLogMoodSelected = '😊';
 let currentPageName = 'home';
 let navLabels = {};
 const NAV_KEYS_ROW1 = ['home','students','grades','missions','reward','rank'];
-const NAV_KEYS_ROW2 = ['weekly','chinese','correction','draw','quiet','seating','cleaning','classjob','teachingplan','mutualaid','officers','classfund','essay','africa','writing'];
+const NAV_KEYS_ROW2 = ['weekly','chinese','correction','draw','quiet','seating','fieldtrip','cleaning','classjob','teachingplan','mutualaid','officers','classfund','essay','africa','writing'];
 const NAV_DEFAULTS = {
   home:'🏕️ 冒險基地', students:'🐾 夥伴名冊', grades:'📜 成長紀錄',
   missions:'⚔️ 成長試煉', reward:'✨ 潛能抽選', rank:'🏆 獵人排名',
-  weekly:'📅 本週事項', chinese:'📖 國語課堂', correction:'📝 任務追蹤', draw:'🎯 抽籤筒', quiet:'🤫 靜悄悄', starshow:'⭐ 造句展示', seating:'🪑 座位表', cleaning:'🧹 打掃工作', classjob:'🏷️ 班級分工', teachingplan:'📋 教學進度', mutualaid:'🤝 互助小組', officers:'🎗️ 班級幹部', classfund:'💰 班費收支', essay:'✍️ 作文批改', africa:'🌍 海報任務', writing:'📝 練習字庫'
+  weekly:'📅 本週事項', chinese:'📖 國語課堂', correction:'📝 任務追蹤', draw:'🎯 抽籤筒', quiet:'🤫 靜悄悄', starshow:'⭐ 造句展示', seating:'🪑 座位表', fieldtrip:'🚌 校外教學', cleaning:'🧹 打掃工作', classjob:'🏷️ 班級分工', teachingplan:'📋 教學進度', mutualaid:'🤝 互助小組', officers:'🎗️ 班級幹部', classfund:'💰 班費收支', essay:'✍️ 作文批改', africa:'🌍 海報任務', writing:'📝 練習字庫'
 };
 const SITE_TITLE_DEFAULT = '🐾 成長獵人訓練所';
 let siteTitle = SITE_TITLE_DEFAULT;
@@ -7215,6 +7229,7 @@ function showPage(name) {
   if(name==='correction') renderCorrectionTrackers();
   if(name==='weekly') { renderWeeklyTodoList(); renderReadingLogList(); }
   if(name==='chinese') renderChinese();
+  if(name==='fieldtrip') renderFieldTrip();
   if(name==='seating') ensureDefaultFixedSeats();
   if(name==='seating' && students.length>=26){
     // 座位表是空的，或裡面記的學生編號跟目前名單對不上（看起來也是空的）時，自動套用手寫座位表
@@ -13750,7 +13765,7 @@ const wheelSegments=[
   {label:'📝 幫全班訂今天日記題目', color:'#34d399', weight:0.5}, // 📝 創意參與類：由這位同學決定今天全班的日記題目
   // ── 2026-12 新增 ──
   {label:'🖍️ 黑板塗鴉權', color:'#A855F7', weight:2}, // 🎭 自主選擇類
-  {label:'📸 英雄合照', color:'#FFD93D', weight:1}, // 🌟 身份榮耀類（機率較低）：和老師拍 pose 照，貼上英雄合照牆
+  {label:'📸 英雄合照', color:'#FFD93D', weight:1}, // 🌟 身份榮耀類（機率較低）：和同學拍 pose 照，貼上英雄合照牆
   {label:'🎯 全班安靜挑戰', color:'#5BB8F5', weight:1}, // 🤝 連結歸屬類：機率低、每天只會出現一次，上課時到靜悄悄頁進行
   {label:'🎭 模仿秀', color:'#5BB8F5', weight:2}, // 🤝 連結歸屬類：比動作讓全班猜，猜中的人加 1 顆星
   {label:'🎲 骰子加星', color:'#FF6B6B', weight:2}, // 🎲 驚喜/趣味類：擲到幾點加幾顆（最多 3 顆）
@@ -14081,7 +14096,7 @@ const WHEEL_EXPLAIN = [
   ['鼓勵小卡','💌 老師會抽一張鼓勵小卡給你，讀一讀，收下大家對你的鼓勵。'],
   ['日記題目','📝 今天全班的日記要寫什麼，由你來決定！想一個大家都能寫的題目，例如「我最喜歡的一天」。'],
   ['黑板塗鴉權','🖍️ 你可以在黑板的一個角落畫畫 1 分鐘，要乾淨、友善，畫完要自己擦掉。'],
-  ['英雄合照','📸 你可以和老師拍一張英雄 pose 的照片，照片會貼在「英雄合照牆」。'],
+  ['英雄合照','📸 你可以找一位同學，一起擺英雄 pose 拍一張照片，照片會貼在「英雄合照牆」。'],
   ['全班安靜挑戰','🎯 老師會在「上課時間」開靜悄悄挑戰，全班一起安靜到達標，大家就能加星星。'],
   ['模仿秀','🎭 抽到的人只能用動作和表情（不能出聲音）演一個東西，讓全班猜；猜中的同學加 1 顆星。'],
   ['骰子加星','🎲 按下擲骰子！擲到 1 點就加 1 顆，擲到幾點就加幾顆，最多加 3 顆星。'],
@@ -14115,7 +14130,7 @@ function wheelExtraHandler(result, sid, res, addDelta){
   } else if(L.includes('黑板塗鴉權')){
     add(`🖍️ ${name} 下課時可以在黑板角落畫畫！<br><span style="font-weight:600;color:#64748b;">請畫在老師指定的區域，畫完要擦乾淨喔。</span>`);
   } else if(L.includes('英雄合照')){
-    add(`📸 ${name} 要和老師拍英雄合照！擺一個最帥／最可愛的 pose～<br><input type="file" id="heroPhotoInput" accept="image/*" capture="environment" style="display:none" onchange="heroPhotoPicked(this)"><div style="text-align:center;">${wheelBtn('📸 拍照／選擇照片上傳','document.getElementById(\'heroPhotoInput\').click()','#d97706')}${wheelBtn('🖼️ 看英雄合照牆','openHeroPhotoWall()','#92400e')}</div><div id="heroPhotoMsg" style="text-align:center;font-size:.85rem;color:#64748b;"></div>`);
+    add(`📸 ${name} 要找同學一起拍英雄合照！兩個人擺一個最帥／最可愛的 pose～<br><input type="file" id="heroPhotoInput" accept="image/*" capture="environment" style="display:none" onchange="heroPhotoPicked(this)"><div style="text-align:center;">${wheelBtn('📸 拍照／選擇照片上傳','document.getElementById(\'heroPhotoInput\').click()','#d97706')}${wheelBtn('🖼️ 看英雄合照牆','openHeroPhotoWall()','#92400e')}</div><div id="heroPhotoMsg" style="text-align:center;font-size:.85rem;color:#64748b;"></div>`);
   } else if(L.includes('全班安靜挑戰')){
     markQuietDrawn();
     add(`🎯 全班安靜挑戰！今天不用現在做～<br>👉 請在<b>上課時間</b>（不是下課）開「靜悄悄」，全班安靜達標就全班一起加星。<br><span style="font-size:.8rem;color:#64748b;font-weight:600;">今天這格已出現過，不會再抽到。</span><div style="text-align:center;">${wheelBtn('🤫 前往靜悄悄頁','showPage("quiet")','#2563eb')}</div>`);
@@ -14218,8 +14233,8 @@ function wheelOpenSentence(){
   setTimeout(()=>{ const w = wheelEl('starSentWord'); if(w) w.focus(); }, 150);
 }
 // ─── 📸 英雄合照：照片縮到 640px、轉成 JPEG 後存到 Firebase（class306/heroPhotos），不需要上傳到 GitHub ───
-function heroPhotoPicked(input){
-  const file = input.files && input.files[0]; const msg = wheelEl('heroPhotoMsg'); if(!file) return;
+function heroPhotoPicked(input, sidOverride, msgId){
+  const file = input.files && input.files[0]; const msg = wheelEl(msgId||'heroPhotoMsg'); if(!file) return;
   if(!(typeof useCloud !== 'undefined' && useCloud && db)){ if(msg) msg.textContent = '⚠️ 目前沒有連上雲端，照片無法儲存，請連上網路後再試'; return; }
   if(msg) msg.textContent = '⏳ 處理照片中…';
   const reader = new FileReader();
@@ -14230,14 +14245,36 @@ function heroPhotoPicked(input){
       const c = document.createElement('canvas'); c.width = Math.round(img.width*scale); c.height = Math.round(img.height*scale);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       const data = c.toDataURL('image/jpeg', 0.72);
-      const s = students.find(x=>x.id==wheelCtx.sid);
-      const entry = { id: generateId(), studentId: wheelCtx.sid, studentName: s?`${s.seatNo?s.seatNo+'號 ':''}${s.name}`:'', date: new Date().toLocaleDateString('zh-TW'), ts: Date.now(), img: data };
-      db.ref('class306/heroPhotos/'+entry.id).set(entry).then(()=>{ if(msg) msg.textContent = '✅ 已貼上英雄合照牆！'; confetti(); }).catch(()=>{ if(msg) msg.textContent = '⚠️ 上傳失敗，請再試一次'; });
+      const _sid = sidOverride || wheelCtx.sid;
+      const s = students.find(x=>x.id==_sid);
+      const entry = { id: generateId(), studentId: _sid, studentName: s?`${s.seatNo?s.seatNo+'號 ':''}${s.name}`:'', date: new Date().toLocaleDateString('zh-TW'), ts: Date.now(), img: data };
+      db.ref('class306/heroPhotos/'+entry.id).set(entry).then(()=>{ if(msg) msg.textContent = '✅ 已貼上英雄合照牆！'; confetti(); if(sidOverride) openHeroPhotoWall(); }).catch(()=>{ if(msg) msg.textContent = '⚠️ 上傳失敗，請再試一次'; });
     };
     img.onerror = ()=>{ if(msg) msg.textContent = '⚠️ 這張照片讀不出來，換一張試試'; };
     img.src = reader.result;
   };
   reader.readAsDataURL(file);
+}
+// 事後補上傳：不是當下拍的照片，老師可以在合照牆裡選學生、再選照片補上去
+function heroLateUploadUI(){
+  const opts = [...students].sort((a,b)=>parseInt(a.seatNo||99)-parseInt(b.seatNo||99)).map(s=>`<option value="${s.id}">${s.seatNo?s.seatNo+'號 ':''}${s.name}</option>`).join('');
+  return `<div style="background:#fffbeb;border:2px dashed #fcd34d;border-radius:12px;padding:10px 12px;margin-bottom:12px;">
+    <div style="font-weight:800;font-size:.9rem;color:#92400e;margin-bottom:6px;">➕ 補上傳照片（不是當下拍的也可以）</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <select id="heroLateStu" style="padding:6px 10px;border-radius:8px;border:1.5px solid #fde68a;"><option value="">選擇照片裡的主角</option>${opts}</select>
+      <input type="file" id="heroLateInput" accept="image/*" style="display:none" onchange="heroLatePicked(this)">
+      <button class="btn" style="background:#d97706;color:#fff;font-size:.82rem;padding:6px 14px;" onclick="heroLateChoose()">📁 選擇照片上傳</button>
+    </div>
+    <div id="heroLateMsg" style="font-size:.82rem;color:#64748b;margin-top:6px;">照片會自動縮小，從手機相簿或電腦資料夾選都可以。</div>
+  </div>`;
+}
+function heroLateChoose(){
+  const sel=document.getElementById('heroLateStu'); if(!sel||!sel.value){ const m=document.getElementById('heroLateMsg'); if(m) m.textContent='⚠️ 請先選擇照片裡的主角'; return; }
+  document.getElementById('heroLateInput').click();
+}
+function heroLatePicked(input){
+  const sel=document.getElementById('heroLateStu'); if(!sel||!sel.value) return;
+  heroPhotoPicked(input, sel.value, 'heroLateMsg');
 }
 function openHeroPhotoWall(){
   wheelEl('wheelInfoTitle').textContent = '📸 英雄合照牆';
@@ -14245,14 +14282,454 @@ function openHeroPhotoWall(){
   if(!(typeof useCloud !== 'undefined' && useCloud && db)){ body.innerHTML = '目前沒有連上雲端。'; return; }
   db.ref('class306/heroPhotos').get().then(snap=>{
     const raw = snap.exists() ? snap.val() : {}; const arr = (Array.isArray(raw) ? raw.filter(Boolean) : Object.values(raw)).sort((a,b)=>(b.ts||0)-(a.ts||0));
-    if(!arr.length){ body.innerHTML = '<div style="color:#64748b;">還沒有英雄合照，抽到「📸 英雄合照」就能拍喔！</div>'; return; }
-    body.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;">' + arr.map(p=>`<div style="background:#fffbeb;border-radius:12px;padding:8px;border:2px solid #fde68a;text-align:center;"><img src="${p.img}" style="width:100%;border-radius:8px;display:block;"><div style="font-weight:800;margin-top:4px;">${p.studentName||''}</div><div style="font-size:.75rem;color:#92400e;">${p.date||''}</div><a href="${p.img}" download="hero_${p.id}.jpg" style="font-size:.75rem;">⬇️ 下載</a> <a href="#" style="font-size:.75rem;color:#dc2626;" onclick="deleteHeroPhoto('${p.id}');return false;">🗑 刪除</a></div>`).join('') + '</div>';
+    const lateUI = heroLateUploadUI();
+    if(!arr.length){ body.innerHTML = lateUI + '<div style="color:#64748b;">還沒有英雄合照，抽到「📸 英雄合照」就能拍喔！</div>'; return; }
+    body.innerHTML = lateUI + '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;">' + arr.map(p=>`<div style="background:#fffbeb;border-radius:12px;padding:8px;border:2px solid #fde68a;text-align:center;"><img src="${p.img}" style="width:100%;border-radius:8px;display:block;"><div style="font-weight:800;margin-top:4px;">${p.studentName||''}</div><div style="font-size:.75rem;color:#92400e;">${p.date||''}</div><a href="${p.img}" download="hero_${p.id}.jpg" style="font-size:.75rem;">⬇️ 下載</a> <a href="#" style="font-size:.75rem;color:#dc2626;" onclick="deleteHeroPhoto('${p.id}');return false;">🗑 刪除</a></div>`).join('') + '</div>';
   }).catch(()=>{ body.innerHTML = '載入失敗，請再試一次。'; });
 }
 function deleteHeroPhoto(id){
   if(!confirm('確定要刪除這張英雄合照嗎？刪除後無法復原。')) return;
   db.ref('class306/heroPhotos/'+id).remove().then(()=>openHeroPhotoWall());
 }
+// ═══════════════ 🚌 校外教學模組（分組＋遊覽車座位，可重複使用）═══════════════
+// 資料：fieldTrips = { seeded:bool, activeId, trips:[ {id,name,date,place,seatMax,absent:[座號],
+//   special:[{seat,note}], parents:[{id,childSeat,name}], groupCount,
+//   groups:[{id,name,members:[座號],parents:[parentId]}],
+//   bus:{rows,left,right,backRow,back,teachers:[{id,name}],seats:{座位key:'S12'|'P:id'|'T:id'}} } ]}
+// 存檔：localStorage cls_fieldTrips + Firebase class306/fieldTrips（獨立路徑，不影響其他資料）
+let fieldTrips = { seeded:false, activeId:null, trips:[] };
+let ftLoaded = false;
+let ftPick = null; // 目前點選的人：'S12' / 'P:p4' / 'T:t1'
+
+async function ftLoad(){
+  if(ftLoaded) return;
+  let v = null;
+  try{ if(typeof fetchField==='function') v = await fetchField('class306/fieldTrips', null); }catch(e){}
+  if(!v || !Array.isArray(v.trips)){
+    try{ const l = JSON.parse(localStorage.getItem('cls_fieldTrips')||'null'); if(l && Array.isArray(l.trips)) v = l; }catch(e){}
+  }
+  if(v && Array.isArray(v.trips)) fieldTrips = v;
+  fieldTrips.trips.forEach(ftNormalizeTrip);
+  ftLoaded = true;
+  ftSeedIfFirst();
+}
+function ftSave(){
+  try{ if(typeof saveField==='function') saveField('class306/fieldTrips', fieldTrips, 'cls_fieldTrips'); else localStorage.setItem('cls_fieldTrips', JSON.stringify(fieldTrips)); }catch(e){}
+}
+function ftNormalizeTrip(t){
+  t.absent = t.absent||[]; t.special = t.special||[]; t.parents = t.parents||[]; t.groups = t.groups||[];
+  t.bus = t.bus || {}; const b=t.bus;
+  b.rows = b.rows||11; b.left = b.left||2; b.right = b.right||2; b.backRow = b.backRow!==false; b.back = b.back||5;
+  b.teachers = b.teachers||[]; b.seats = b.seats||{};
+  b.opt = Object.assign({teacherPos:'frontR', parentPos:'mid', specialFirst:true, orderBy:'group'}, b.opt||{});
+  t.groups.forEach(g=>{ g.members=g.members||[]; g.parents=g.parents||[]; });
+}
+function ftSeatMaxDefault(){ const m = Math.max(0, ...students.map(s=>parseInt(s.seatNo)||0)); return m||26; }
+function ftNewTripObj(name){
+  const t = { id:generateId(), name:name||'校外教學', date:'', place:'', seatMax:ftSeatMaxDefault(), absent:[], special:[], parents:[], groupCount:5, groups:[], bus:{} };
+  ftNormalizeTrip(t); ftEnsureGroups(t);
+  t.bus.teachers = [{id:'t1', name:'老師'}];
+  return t;
+}
+// 第一次使用：預先放入 2026-12 這次校外教學的分組（15 號請假；4、5、10、11、14、16、20、26 號家長隨行；14 號行動不便，所在組安排 2 位家長）
+function ftSeedIfFirst(){
+  if(fieldTrips.seeded || fieldTrips.trips.length) { fieldTrips.seeded = true; return; }
+  const t = ftNewTripObj('校外教學（12月）');
+  t.absent = [15];
+  t.special = [{seat:14, note:'行動不便，需要 2 位家長隨行'}];
+  [4,5,10,11,14,16,20,26].forEach(n=>t.parents.push({id:'p'+n, childSeat:n, name:''}));
+  const G = [
+    {m:[1,4,9,18,22], p:['p4']},
+    {m:[2,5,12,20,23], p:['p5','p20']},
+    {m:[3,10,13,24,26], p:['p10','p26']},
+    {m:[6,11,17,21,25], p:['p11']},
+    {m:[7,8,14,16,19], p:['p14','p16']}
+  ];
+  t.groups.forEach((g,i)=>{ g.members = G[i].m.slice(); g.parents = G[i].p.slice(); });
+  ftBuildBus(t);
+  fieldTrips.trips.push(t); fieldTrips.activeId = t.id; fieldTrips.seeded = true;
+  ftSave();
+}
+function ftTrip(){ return fieldTrips.trips.find(t=>t.id===fieldTrips.activeId) || fieldTrips.trips[0] || null; }
+function ftEnsureGroups(t){
+  const n = Math.max(1, Math.min(10, parseInt(t.groupCount)||5)); t.groupCount = n;
+  while(t.groups.length < n) t.groups.push({id:generateId(), name:'第'+(t.groups.length+1)+'組', members:[], parents:[]});
+  while(t.groups.length > n){ t.groups.pop(); }
+}
+function ftName(n){ const s = students.find(x=>parseInt(x.seatNo)===n); return s ? s.name : ''; }
+function ftAttendees(t){ const a=[]; for(let i=1;i<=t.seatMax;i++){ if(!t.absent.includes(i)) a.push(i); } return a; }
+function ftParentLabel(t, pid){ const p=t.parents.find(x=>x.id===pid); if(!p) return '家長'; return (p.childSeat?`${p.childSeat}號家長`:'家長') + (p.name?`（${p.name}）`:''); }
+function ftOccLabel(t, key){
+  if(key[0]==='S'){ const n=parseInt(key.slice(1)); return `${n}號 ${ftName(n)}`; }
+  if(key[0]==='P') return ftParentLabel(t, key.slice(2));
+  if(key[0]==='T'){ const x=t.bus.teachers.find(y=>y.id===key.slice(2)); return x?x.name:'老師'; }
+  return key;
+}
+function ftEsc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// ── 分頁入口 ──
+async function renderFieldTrip(){
+  await ftLoad();
+  const t = ftTrip();
+  const sel = document.getElementById('ftTripSelect');
+  if(sel){ sel.innerHTML = fieldTrips.trips.map(x=>`<option value="${x.id}" ${t&&x.id===t.id?'selected':''}>${ftEsc(x.name)}${x.date?'（'+ftEsc(x.date)+'）':''}</option>`).join(''); }
+  const body = document.getElementById('ftBody'); if(!body) return;
+  if(!t){ body.innerHTML = '<div class="card" style="text-align:center;color:#64748b;">還沒有校外教學，按上面「➕ 新增一次校外教學」開始。</div>'; return; }
+  ftNormalizeTrip(t); ftEnsureGroups(t);
+  body.innerHTML = ftBasicHTML(t) + ftGroupsHTML(t) + ftBusHTML(t);
+}
+function ftSwitchTrip(id){ fieldTrips.activeId=id; ftPick=null; ftSave(); renderFieldTrip(); }
+function ftNewTrip(){
+  const name = prompt('這次校外教學的名稱？', '校外教學'); if(!name) return;
+  const t = ftNewTripObj(name.trim()); fieldTrips.trips.push(t); fieldTrips.activeId=t.id; ftSave(); renderFieldTrip();
+}
+function ftCopyTrip(){
+  const t=ftTrip(); if(!t) return;
+  const name = prompt('複製成新的一次，名稱？', t.name+'（複製）'); if(!name) return;
+  const c = JSON.parse(JSON.stringify(t)); c.id=generateId(); c.name=name.trim(); c.date='';
+  c.bus.seats = {}; // 座位要重排；分組保留，方便直接改
+  fieldTrips.trips.push(c); fieldTrips.activeId=c.id; ftSave(); renderFieldTrip(); toast('✅ 已複製，分組保留，座位已清空');
+}
+function ftDeleteTrip(){
+  const t=ftTrip(); if(!t) return;
+  if(!confirm(`確定刪除「${t.name}」嗎？分組和座位都會一起刪除，無法復原。`)) return;
+  fieldTrips.trips = fieldTrips.trips.filter(x=>x.id!==t.id); fieldTrips.activeId = fieldTrips.trips[0]?fieldTrips.trips[0].id:null; ftSave(); renderFieldTrip();
+}
+function ftSet(field, val){ const t=ftTrip(); if(!t) return; t[field]=val; ftSave(); if(field==='name') renderFieldTrip(); }
+
+// ── 一、基本資料 ──
+function ftBasicHTML(t){
+  const chip = (n,on,cls,click)=>`<button class="btn" style="padding:4px 10px;font-size:.78rem;margin:2px;${on?cls:'background:#f1f5f9;color:#475569;'}" onclick="${click}" title="${ftEsc(ftName(n))}">${n}</button>`;
+  let absentChips='', specialChips='';
+  for(let i=1;i<=t.seatMax;i++){
+    absentChips += chip(i, t.absent.includes(i), 'background:#fecaca;color:#991b1b;', `ftToggleAbsent(${i})`);
+    specialChips += chip(i, t.special.some(x=>x.seat===i), 'background:#fde68a;color:#92400e;', `ftToggleSpecial(${i})`);
+  }
+  const parentRows = t.parents.map(p=>`<span style="display:inline-flex;align-items:center;gap:4px;background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:999px;padding:3px 6px 3px 10px;margin:3px;font-size:.82rem;">${ftEsc(ftParentLabel(t,p.id))}<button style="border:none;background:none;cursor:pointer;color:#b91c1c;font-weight:900;" onclick="ftRemoveParent('${p.id}')">×</button></span>`).join('') || '<span style="color:#94a3b8;font-size:.82rem;">還沒有隨行家長</span>';
+  const specials = t.special.map(x=>`<div style="font-size:.82rem;margin:3px 0;">⭐ ${x.seat}號 ${ftEsc(ftName(x.seat))}：<input value="${ftEsc(x.note)}" placeholder="備註（例如：行動不便，需 2 位家長）" onchange="ftSpecialNote(${x.seat},this.value)" style="width:min(340px,70vw);padding:3px 8px;border:1.5px solid #fde68a;border-radius:8px;"></div>`).join('');
+  return `<div class="card" style="margin-bottom:14px;">
+    <div style="font-weight:900;margin-bottom:8px;">① 基本資料</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:10px;">
+      <label style="font-size:.8rem;color:#64748b;">名稱<input value="${ftEsc(t.name)}" onchange="ftSet('name',this.value)" style="width:100%;padding:7px 10px;border:1.5px solid #cbd5e1;border-radius:8px;"></label>
+      <label style="font-size:.8rem;color:#64748b;">日期<input value="${ftEsc(t.date)}" placeholder="例如 12/20" onchange="ftSet('date',this.value)" style="width:100%;padding:7px 10px;border:1.5px solid #cbd5e1;border-radius:8px;"></label>
+      <label style="font-size:.8rem;color:#64748b;">地點<input value="${ftEsc(t.place)}" onchange="ftSet('place',this.value)" style="width:100%;padding:7px 10px;border:1.5px solid #cbd5e1;border-radius:8px;"></label>
+      <label style="font-size:.8rem;color:#64748b;">全班座號到幾號<input type="number" min="1" max="60" value="${t.seatMax}" onchange="ftSetSeatMax(this.value)" style="width:100%;padding:7px 10px;border:1.5px solid #cbd5e1;border-radius:8px;"></label>
+      <label style="font-size:.8rem;color:#64748b;">要分幾組<input type="number" min="1" max="10" value="${t.groupCount}" onchange="ftSetGroupCount(this.value)" style="width:100%;padding:7px 10px;border:1.5px solid #cbd5e1;border-radius:8px;"></label>
+    </div>
+    <div style="font-size:.84rem;font-weight:800;margin:8px 0 2px;">🙅 請假／不參加的座號（點一下切換，紅色＝不去）　<span style="color:#64748b;font-weight:600;">目前 ${ftAttendees(t).length} 人參加</span></div>
+    <div>${absentChips}</div>
+    <div style="font-size:.84rem;font-weight:800;margin:10px 0 2px;">⭐ 需要特別照顧的座號（黃色；自動分組會讓他那組多安排 1 位家長，遊覽車排在前面）</div>
+    <div>${specialChips}</div>${specials}
+    <div style="font-size:.84rem;font-weight:800;margin:10px 0 2px;">👪 隨行家長（${t.parents.length} 位）</div>
+    <div>${parentRows}</div>
+    <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+      <input id="ftParentSeat" type="number" min="1" placeholder="孩子座號" style="width:90px;padding:6px 8px;border:1.5px solid #cbd5e1;border-radius:8px;">
+      <input id="ftParentName" placeholder="家長稱呼（選填）" style="width:150px;padding:6px 8px;border:1.5px solid #cbd5e1;border-radius:8px;">
+      <button class="btn btn-primary" style="font-size:.8rem;padding:6px 14px;" onclick="ftAddParent()">➕ 加家長</button>
+      <button class="btn" style="background:#f1f5f9;color:#475569;font-size:.8rem;padding:6px 14px;" onclick="ftAddParentBulk()">一次輸入多個座號</button>
+    </div>
+  </div>`;
+}
+function ftToggleAbsent(n){
+  const t=ftTrip(); const i=t.absent.indexOf(n);
+  if(i>=0) t.absent.splice(i,1);
+  else{ t.absent.push(n); t.groups.forEach(g=>{ g.members=g.members.filter(x=>x!==n); }); Object.keys(t.bus.seats).forEach(k=>{ if(t.bus.seats[k]==='S'+n) delete t.bus.seats[k]; }); }
+  ftSave(); renderFieldTrip();
+}
+function ftToggleSpecial(n){
+  const t=ftTrip(); const i=t.special.findIndex(x=>x.seat===n);
+  if(i>=0) t.special.splice(i,1); else t.special.push({seat:n, note:''});
+  ftSave(); renderFieldTrip();
+}
+function ftSpecialNote(n, v){ const t=ftTrip(); const x=t.special.find(y=>y.seat===n); if(x){ x.note=v; ftSave(); } }
+function ftSetSeatMax(v){ const t=ftTrip(); t.seatMax=Math.max(1,Math.min(60,parseInt(v)||26)); ftSave(); renderFieldTrip(); }
+function ftSetGroupCount(v){
+  const t=ftTrip(); const n=Math.max(1,Math.min(10,parseInt(v)||5));
+  if(n<t.groups.length && t.groups.slice(n).some(g=>g.members.length||g.parents.length) && !confirm('減少組數會讓最後幾組的人回到「未分組」，確定嗎？')){ renderFieldTrip(); return; }
+  t.groupCount=n; ftEnsureGroups(t); ftSave(); renderFieldTrip();
+}
+function ftAddParent(){
+  const t=ftTrip(); const s=parseInt(document.getElementById('ftParentSeat').value)||null; const nm=(document.getElementById('ftParentName').value||'').trim();
+  if(!s && !nm){ toast('⚠️ 請輸入孩子座號或家長稱呼'); return; }
+  if(s && t.parents.some(p=>p.childSeat===s)){ toast('⚠️ '+s+' 號家長已經加過了'); return; }
+  t.parents.push({id:'p'+(s||generateId()), childSeat:s, name:nm}); ftSave(); renderFieldTrip();
+}
+function ftAddParentBulk(){
+  const t=ftTrip(); const v=prompt('輸入隨行家長的孩子座號，用逗號或空白隔開，例如：4 5 10 11 14'); if(!v) return;
+  v.split(/[\s,，、]+/).map(x=>parseInt(x)).filter(n=>n>0).forEach(n=>{ if(!t.parents.some(p=>p.childSeat===n)) t.parents.push({id:'p'+n, childSeat:n, name:''}); });
+  ftSave(); renderFieldTrip();
+}
+function ftRemoveParent(pid){
+  const t=ftTrip(); t.parents=t.parents.filter(p=>p.id!==pid); t.groups.forEach(g=>{ g.parents=g.parents.filter(x=>x!==pid); });
+  Object.keys(t.bus.seats).forEach(k=>{ if(t.bus.seats[k]==='P:'+pid) delete t.bus.seats[k]; }); ftSave(); renderFieldTrip();
+}
+
+// ── 二、分組 ──
+function ftChip(t, key, extra){
+  const sel = ftPick===key;
+  const isP = key[0]==='P';
+  const special = key[0]==='S' && t.special.some(x=>x.seat===parseInt(key.slice(1)));
+  const bg = sel ? '#fde047' : isP ? '#d1fae5' : key[0]==='T' ? '#fae8ff' : special ? '#fef3c7' : '#e0e7ff';
+  const bd = sel ? '#ca8a04' : isP ? '#34d399' : key[0]==='T' ? '#d946ef' : special ? '#f59e0b' : '#a5b4fc';
+  const isT = key[0]==='T';
+  const label = isP ? '👪 '+ftParentLabel(t,key.slice(2)) : isT ? '🧑‍🏫 '+ftEsc(ftOccLabel(t,key)) : `${special?'⭐':''}${key.slice(1)}號 ${ftEsc(ftName(parseInt(key.slice(1))))}`;
+  return `<button onclick="event.stopPropagation();ftPickToggle('${key}')" style="margin:2px;padding:4px 10px;border-radius:999px;border:2px solid ${bd};background:${bg};font-size:.82rem;font-weight:700;cursor:pointer;font-family:inherit;${extra||''}">${label}</button>`;
+}
+function ftAssignedKeys(t){
+  const set=new Set(); t.groups.forEach(g=>{ g.members.forEach(n=>set.add('S'+n)); g.parents.forEach(p=>set.add('P:'+p)); }); return set;
+}
+function ftGroupsHTML(t){
+  const used = ftAssignedKeys(t);
+  const att = ftAttendees(t);
+  const poolS = att.filter(n=>!used.has('S'+n)).map(n=>ftChip(t,'S'+n)).join('');
+  const poolP = t.parents.filter(p=>!used.has('P:'+p.id)).map(p=>ftChip(t,'P:'+p.id)).join('');
+  const groups = t.groups.map((g,i)=>{
+    const sp = g.members.filter(n=>t.special.some(x=>x.seat===n));
+    const warn = sp.length && g.parents.length<2 ? `<div style="color:#b45309;font-size:.75rem;font-weight:700;">⚠️ 有需要特別照顧的同學，建議安排 2 位家長</div>` : '';
+    return `<div onclick="ftPlaceInGroup(${i})" style="background:#fff;border:2.5px solid ${ftPick?'#818cf8':'#e2e8f0'};border-radius:14px;padding:10px;min-height:120px;cursor:${ftPick?'pointer':'default'};">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <b style="cursor:pointer;" onclick="event.stopPropagation();ftRenameGroup(${i})" title="點一下改名">🏷️ ${ftEsc(g.name)} ✏️</b>
+        <span style="font-size:.75rem;color:#64748b;">${g.members.length} 位同學・${g.parents.length} 位家長</span></div>
+      <div>${g.parents.map(p=>ftChip(t,'P:'+p)).join('')}</div><div>${g.members.slice().sort((a,b)=>a-b).map(n=>ftChip(t,'S'+n)).join('')}</div>${warn}</div>`;
+  }).join('');
+  return `<div class="card" style="margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+      <span style="font-weight:900;">② 分組</span>
+      <button class="btn btn-primary" style="font-size:.8rem;padding:6px 14px;" onclick="ftAutoGroup()">🎲 自動分組</button>
+      <button class="btn" style="background:#f1f5f9;color:#475569;font-size:.8rem;padding:6px 14px;" onclick="ftClearGroups()">清空分組</button>
+      <button class="btn" style="background:#fff7ed;color:#c2410c;font-size:.8rem;padding:6px 14px;" onclick="ftPrintSummary()">🖨️ 列印分組總表（一張 A4）</button>
+      <button class="btn" style="background:#fff7ed;color:#c2410c;font-size:.8rem;padding:6px 14px;" onclick="ftPrintGroups()">🖨️ 列印每組一張（含點名欄）</button>
+      <span style="font-size:.78rem;color:#64748b;">${ftPick?`已選：<b>${ftEsc(ftOccLabel(t,ftPick))}</b>，現在點要去的那一組（或點下面「未分組」放回）`:'點一個人，再點要去的組別'}</span>
+    </div>
+    <div onclick="ftUnassign()" style="background:#f8fafc;border:2px dashed #cbd5e1;border-radius:12px;padding:8px;margin-bottom:10px;">
+      <div style="font-size:.78rem;color:#64748b;font-weight:800;">未分組（${att.filter(n=>!used.has('S'+n)).length} 位同學・${t.parents.filter(p=>!used.has('P:'+p.id)).length} 位家長）</div>${poolP}${poolS}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;">${groups}</div>
+  </div>`;
+}
+function ftPickToggle(key){ ftPick = (ftPick===key) ? null : key; renderFieldTrip(); }
+function ftRemoveFromGroups(t, key){
+  t.groups.forEach(g=>{ if(key[0]==='S') g.members = g.members.filter(n=>n!==parseInt(key.slice(1))); else g.parents = g.parents.filter(p=>p!==key.slice(2)); });
+}
+function ftPlaceInGroup(i){
+  if(!ftPick) return; const t=ftTrip(); ftRemoveFromGroups(t, ftPick);
+  const g=t.groups[i]; if(ftPick[0]==='S') g.members.push(parseInt(ftPick.slice(1))); else g.parents.push(ftPick.slice(2));
+  ftPick=null; ftSave(); renderFieldTrip();
+}
+function ftUnassign(){ if(!ftPick) return; const t=ftTrip(); ftRemoveFromGroups(t, ftPick); ftPick=null; ftSave(); renderFieldTrip(); }
+function ftRenameGroup(i){ const t=ftTrip(); const v=prompt('組名：', t.groups[i].name); if(v){ t.groups[i].name=v.trim(); ftSave(); renderFieldTrip(); } }
+function ftClearGroups(){ const t=ftTrip(); if(!confirm('確定清空所有分組嗎？（請假名單、家長名單不會動）')) return; t.groups.forEach(g=>{ g.members=[]; g.parents=[]; }); ftPick=null; ftSave(); renderFieldTrip(); }
+// 自動分組：① 家長跟自己孩子同一組、家長盡量平均；② 特別照顧的同學那組安排 2 位家長；③ 其餘同學平均補滿
+function ftAutoGroup(){
+  const t=ftTrip(); const hasAny = t.groups.some(g=>g.members.length||g.parents.length);
+  if(hasAny && !confirm('自動分組會重新分配所有人，目前的分組會被取代，確定嗎？')) return;
+  ftEnsureGroups(t); const G=t.groups.length; t.groups.forEach(g=>{ g.members=[]; g.parents=[]; });
+  const att = ftAttendees(t); const size = Math.ceil(att.length/G);
+  const placed = new Set();
+  const put = (gi, n, pid)=>{ if(n && !placed.has(n)){ t.groups[gi].members.push(n); placed.add(n); } if(pid && !t.groups[gi].parents.includes(pid)) t.groups[gi].parents.push(pid); };
+  // 參加的家長（孩子請假的家長照常可排，只是沒有同組孩子）
+  const parentKids = t.parents.filter(p=>p.childSeat && att.includes(p.childSeat));
+  const otherParents = t.parents.filter(p=>!(p.childSeat && att.includes(p.childSeat)));
+  const specialSeats = t.special.map(x=>x.seat).filter(n=>att.includes(n));
+  let gi = 0;
+  // 特別照顧的同學：分散到不同組，並讓那一組有 2 位家長（優先用他自己的家長 + 另一位）
+  const spParents = [];
+  specialSeats.forEach((n,k)=>{
+    const g = k % G; put(g, n, null);
+    const own = parentKids.find(p=>p.childSeat===n); if(own){ put(g, n, own.id); spParents.push(own.id); }
+    const other = parentKids.find(p=>!spParents.includes(p.id) && !t.groups.some(x=>x.parents.includes(p.id)) && !specialSeats.includes(p.childSeat));
+    if(other){ put(g, other.childSeat, other.id); spParents.push(other.id); }
+    gi = (g+1)%G;
+  });
+  // 其餘有家長的孩子：輪流放進家長數最少的組
+  const rest = parentKids.filter(p=>!t.groups.some(x=>x.parents.includes(p.id)));
+  rest.forEach(p=>{
+    let best=0; for(let i=1;i<G;i++){ const a=t.groups[i], b=t.groups[best];
+      if(a.parents.length<b.parents.length || (a.parents.length===b.parents.length && a.members.length<b.members.length)) best=i; }
+    put(best, p.childSeat, p.id);
+  });
+  otherParents.forEach(p=>{ let best=0; for(let i=1;i<G;i++){ if(t.groups[i].parents.length<t.groups[best].parents.length) best=i; } t.groups[best].parents.push(p.id); });
+  // 其餘同學：洗牌後補進最少人的組
+  const remain = att.filter(n=>!placed.has(n)); for(let i=remain.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [remain[i],remain[j]]=[remain[j],remain[i]]; }
+  remain.forEach(n=>{ let best=0; for(let i=1;i<G;i++){ if(t.groups[i].members.length<t.groups[best].members.length) best=i; } put(best,n,null); });
+  ftPick=null; ftSave(); renderFieldTrip(); toast('🎲 已自動分組，可以再點選調整');
+}
+
+// ── 三、遊覽車座位 ──
+function ftBusKeys(t){
+  const b=t.bus, rows=[]; const cols=b.left+b.right;
+  for(let r=1;r<=b.rows;r++){ const row=[]; for(let c=0;c<cols;c++) row.push(`${r}-${c}`); rows.push(row); }
+  const back = b.backRow ? Array.from({length:b.back},(_,i)=>`B-${i}`) : [];
+  return {rows, back, cols};
+}
+function ftSeatLabel(t, key){
+  const L='ABCDEFGH';
+  if(key[0]==='B') return '後'+(parseInt(key.slice(2))+1);
+  const [r,c]=key.split('-').map(Number); return r+L[c];
+}
+function ftBusHTML(t){
+  const b=t.bus, {rows,back}=ftBusKeys(t); const seatedKeys=new Set(Object.values(b.seats));
+  const all=[]; t.groups.forEach(g=>{ g.parents.forEach(p=>all.push('P:'+p)); g.members.forEach(n=>all.push('S'+n)); });
+  ftAttendees(t).forEach(n=>{ if(!all.includes('S'+n)) all.push('S'+n); }); t.parents.forEach(p=>{ if(!all.includes('P:'+p.id)) all.push('P:'+p.id); });
+  b.teachers.forEach(x=>all.push('T:'+x.id));
+  const unseated = all.filter(k=>!seatedKeys.has(k));
+  const seatBtn = key=>{
+    const occ=b.seats[key]; const sel = occ && ftPick===occ;
+    const label=ftSeatLabel(t,key);
+    let inner = `<div style="font-size:.65rem;color:#94a3b8;">${label}</div>`;
+    let bg='#fff', bd='#cbd5e1';
+    if(occ){
+      const isP=occ[0]==='P', isT=occ[0]==='T';
+      bg = sel?'#fde047': isP?'#d1fae5': isT?'#fae8ff':'#e0e7ff'; bd = sel?'#ca8a04': isP?'#34d399': isT?'#d946ef':'#a5b4fc';
+      const nm = occ[0]==='S' ? `${occ.slice(1)}號<br><span style="font-size:.68rem;">${ftEsc(ftName(parseInt(occ.slice(1))))}</span>` : isP ? ftEsc(ftParentLabel(t,occ.slice(2))).replace('（','<br>（') : ftEsc(ftOccLabel(t,occ));
+      inner += `<div style="font-size:.78rem;font-weight:800;line-height:1.2;">${nm}</div>`;
+    }
+    return `<button onclick="ftSeatClick('${key}')" style="width:66px;height:58px;border-radius:10px;border:2px solid ${bd};background:${bg};cursor:pointer;font-family:inherit;padding:2px;">${inner}</button>`;
+  };
+  const rowHTML = rows.map((row,ri)=>`<div style="display:flex;gap:6px;align-items:center;justify-content:center;margin-bottom:6px;"><span style="width:22px;font-size:.7rem;color:#94a3b8;text-align:right;">${ri+1}</span>${row.slice(0,b.left).map(seatBtn).join('')}<span style="width:26px;text-align:center;color:#cbd5e1;font-size:.7rem;">走道</span>${row.slice(b.left).map(seatBtn).join('')}</div>`).join('');
+  const backHTML = back.length ? `<div style="display:flex;gap:6px;justify-content:center;margin-top:8px;padding-top:8px;border-top:2px dashed #e2e8f0;"><span style="width:22px;"></span>${back.map(seatBtn).join('')}</div>` : '';
+  const teachers = b.teachers.map(x=>`<span style="display:inline-flex;align-items:center;gap:2px;margin:2px;">${ftChip(t,'T:'+x.id)}<button style="border:none;background:none;cursor:pointer;color:#b91c1c;" onclick="ftRemoveTeacher('${x.id}')">×</button></span>`).join('');
+  return `<div class="card">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+      <span style="font-weight:900;">③ 遊覽車座位</span>
+      <button class="btn btn-primary" style="font-size:.8rem;padding:6px 14px;" onclick="ftAutoBus()">🎲 依分組自動排座位</button>
+      <button class="btn" style="background:#f1f5f9;color:#475569;font-size:.8rem;padding:6px 14px;" onclick="ftClearBus()">清空座位</button>
+      <button class="btn" style="background:#fff7ed;color:#c2410c;font-size:.8rem;padding:6px 14px;" onclick="ftPrintBus()">🖨️ 列印座位表</button>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.8rem;color:#475569;margin-bottom:8px;">
+      車子排數 <input type="number" min="3" max="20" value="${b.rows}" onchange="ftBusCfg('rows',this.value)" style="width:56px;padding:4px;border:1.5px solid #cbd5e1;border-radius:6px;">
+      左邊每排 <input type="number" min="1" max="3" value="${b.left}" onchange="ftBusCfg('left',this.value)" style="width:48px;padding:4px;border:1.5px solid #cbd5e1;border-radius:6px;"> 位
+      右邊每排 <input type="number" min="1" max="3" value="${b.right}" onchange="ftBusCfg('right',this.value)" style="width:48px;padding:4px;border:1.5px solid #cbd5e1;border-radius:6px;"> 位
+      <label><input type="checkbox" ${b.backRow?'checked':''} onchange="ftBusCfg('backRow',this.checked)"> 最後一排連座</label>
+      <input type="number" min="3" max="7" value="${b.back}" onchange="ftBusCfg('back',this.value)" style="width:48px;padding:4px;border:1.5px solid #cbd5e1;border-radius:6px;"> 位
+      <span style="flex-basis:100%;height:0"></span>
+      <span style="font-weight:700;">自動排座位設定：</span>
+      老師位置 <select onchange="ftBusOpt('teacherPos',this.value)" style="padding:4px;border:1.5px solid #cbd5e1;border-radius:6px;"><option value="frontR" ${b.opt.teacherPos==='frontR'?'selected':''}>前排右側（靠車門）</option><option value="frontL" ${b.opt.teacherPos==='frontL'?'selected':''}>前排左側</option><option value="back" ${b.opt.teacherPos==='back'?'selected':''}>最後一排</option></select>
+      家長位置 <select onchange="ftBusOpt('parentPos',this.value)" style="padding:4px;border:1.5px solid #cbd5e1;border-radius:6px;"><option value="mid" ${b.opt.parentPos==='mid'?'selected':''}>夾在組員中間</option><option value="front" ${b.opt.parentPos==='front'?'selected':''}>坐在該組最前面</option><option value="end" ${b.opt.parentPos==='end'?'selected':''}>坐在該組最後面</option></select>
+      <label><input type="checkbox" ${b.opt.specialFirst?'checked':''} onchange="ftBusOpt('specialFirst',this.checked)"> 特別照顧同學那組排最前面</label>
+      <button class="btn" style="background:#fae8ff;color:#a21caf;font-size:.78rem;padding:4px 12px;" onclick="ftAddTeacher()">➕ 加老師／導遊／其他人</button>
+    </div>
+    <div style="font-size:.78rem;color:#64748b;margin-bottom:6px;">${ftPick?`已選：<b>${ftEsc(ftOccLabel(t,ftPick))}</b>，點要坐的位子（點有人的位子＝互換；點下方「未入座」＝讓他下車）`:'點一個人（或已入座的位子），再點要坐的位子'}　車子前方在上面。</div>
+    <div onclick="ftUnseat()" style="background:#f8fafc;border:2px dashed #cbd5e1;border-radius:12px;padding:8px;margin-bottom:10px;">
+      <div style="font-size:.78rem;color:#64748b;font-weight:800;">未入座（${unseated.length} 人）</div>${unseated.map(k=>ftChip(t,k)).join('')}<div>${teachers?'<span style="font-size:.72rem;color:#a21caf;">老師／其他人（點 × 可刪除）：</span>'+teachers:''}</div>
+    </div>
+    <div style="max-width:520px;margin:0 auto;background:#f1f5f9;border-radius:18px 18px 10px 10px;padding:12px 8px;"><div style="text-align:center;font-size:.8rem;color:#475569;font-weight:800;margin-bottom:8px;">🚌 車頭（司機・車門）</div>${rowHTML}${backHTML}</div>
+  </div>`;
+}
+function ftBusCfg(k,v){ const t=ftTrip(); const b=t.bus; if(k==='backRow') b.backRow=!!v; else b[k]=Math.max(1,Math.min(20,parseInt(v)||b[k]));
+  const {rows,back}=ftBusKeys(t); const valid=new Set([...rows.flat(),...back]); Object.keys(b.seats).forEach(s=>{ if(!valid.has(s)) delete b.seats[s]; }); ftSave(); renderFieldTrip(); }
+function ftAddTeacher(){ const t=ftTrip(); const v=prompt('名字／稱呼（例如：老師、導遊、司機、副班導）：','老師'); if(!v) return; t.bus.teachers.push({id:'t'+generateId(), name:v.trim()}); ftSave(); renderFieldTrip(); }
+function ftRemoveTeacher(id){ const t=ftTrip(); t.bus.teachers=t.bus.teachers.filter(x=>x.id!==id); Object.keys(t.bus.seats).forEach(k=>{ if(t.bus.seats[k]==='T:'+id) delete t.bus.seats[k]; }); ftSave(); renderFieldTrip(); }
+function ftSeatClick(key){
+  const t=ftTrip(); const seats=t.bus.seats; const occ=seats[key];
+  if(!ftPick){ if(occ){ ftPick=occ; renderFieldTrip(); } return; }
+  const from = Object.keys(seats).find(k=>seats[k]===ftPick);
+  if(occ===ftPick){ ftPick=null; renderFieldTrip(); return; }
+  if(from) delete seats[from];
+  if(occ && from) seats[from]=occ; // 互換
+  seats[key]=ftPick; ftPick=null; ftSave(); renderFieldTrip();
+}
+function ftUnseat(){ if(!ftPick) return; const t=ftTrip(); Object.keys(t.bus.seats).forEach(k=>{ if(t.bus.seats[k]===ftPick) delete t.bus.seats[k]; }); ftPick=null; ftSave(); renderFieldTrip(); }
+function ftClearBus(){ if(!confirm('確定清空所有座位嗎？')) return; const t=ftTrip(); t.bus.seats={}; ftPick=null; ftSave(); renderFieldTrip(); }
+// 自動排座位：每組坐在一起（家長坐在組員旁邊）；有特別照顧同學的組排在最前面；老師放在最前排靠走道
+// 依分組＋選項排出座位（純計算，不存檔、不重繪）；回傳還沒有位子的人數
+function ftBuildBus(t){
+  ftNormalizeTrip(t); const b=t.bus; const o=b.opt; const {rows,back}=ftBusKeys(t);
+  const isSp=n=>t.special.some(x=>x.seat===n);
+  let groups=t.groups.slice();
+  if(o.specialFirst) groups.sort((a,b2)=>(a.members.some(isSp)?0:1)-(b2.members.some(isSp)?0:1));
+  const order=[];
+  groups.forEach(g=>{
+    const sp=g.members.filter(isSp); const ordinary=g.members.filter(n=>!isSp(n)).sort((x,y)=>x-y);
+    const ps=g.parents.slice(); const seq=[];
+    if(o.orderBy==='seat'){ /* 同組內仍依座號 */ }
+    if(o.parentPos==='front'){ ps.forEach(x=>seq.push('P:'+x)); sp.forEach(n=>seq.push('S'+n)); ordinary.forEach(n=>seq.push('S'+n)); }
+    else if(o.parentPos==='end'){ sp.forEach(n=>seq.push('S'+n)); if(ps[0]) seq.push('P:'+ps[0]); ordinary.forEach(n=>seq.push('S'+n)); ps.slice(1).forEach(x=>seq.push('P:'+x)); }
+    else { // 家長夾在組員中間：[特別同學, 家長1, 同學…, 家長2, 同學…]
+      sp.forEach(n=>seq.push('S'+n)); if(ps[0]) seq.push('P:'+ps[0]);
+      const half=Math.ceil(ordinary.length/2); ordinary.slice(0,half).forEach(n=>seq.push('S'+n));
+      if(ps[1]) seq.push('P:'+ps[1]); ordinary.slice(half).forEach(n=>seq.push('S'+n)); ps.slice(2).forEach(x=>seq.push('P:'+x)); }
+    order.push(...seq); });
+  const used=new Set(order); ftAttendees(t).forEach(n=>{ if(!used.has('S'+n)) order.push('S'+n); }); t.parents.forEach(x=>{ if(!used.has('P:'+x.id)) order.push('P:'+x.id); });
+  b.seats={};
+  const seatList=[...rows.flat(), ...back];
+  // 老師／導遊的位置：前排右側（靠車門）、前排左側，或最後一排
+  b.teachers.forEach((x,i)=>{
+    let key;
+    if(o.teacherPos==='back') key = back.length ? back[i] : rows[rows.length-1][i];
+    else if(o.teacherPos==='frontL') key = `${i+1}-${b.left-1}`;
+    else key = `${i+1}-${b.left}`;
+    if(key && seatList.includes(key) && !b.seats[key]) b.seats[key]=`T:${x.id}`; });
+  let si=0; order.forEach(k=>{ while(si<seatList.length && b.seats[seatList[si]]) si++; if(si<seatList.length){ b.seats[seatList[si]]=k; si++; } });
+  return order.length - Object.values(b.seats).filter(v=>v[0]!=='T').length;
+}
+function ftAutoBus(){
+  const t=ftTrip(); if(!t) return;
+  const left=ftBuildBus(t); ftPick=null; ftSave(); renderFieldTrip();
+  toast(left>0 ? `⚠️ 座位不夠，還有 ${left} 人沒有位子，請增加排數` : '🎲 已依分組排好座位，可以再點選調整');
+}
+function ftBusOpt(k,v){ const t=ftTrip(); t.bus.opt[k]=(k==='specialFirst')?!!v:v; ftSave(); ftAutoBus(); }
+
+// ── 列印 ──
+function ftPrintWindow(title, bodyHTML){
+  const w = window.open('', '_blank'); if(!w){ toast('⚠️ 瀏覽器擋住了新視窗，請允許這個網站的彈出視窗'); return; }
+  const css = '@page{size:A4;margin:12mm;}*{box-sizing:border-box;}body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;margin:0;color:#1e293b;-webkit-print-color-adjust:exact;print-color-adjust:exact;}'
+  +'h1{font-size:24px;margin:0 0 2px;}h2{font-size:17px;margin:12px 0 6px;}.sub{color:#475569;font-size:14px;margin-bottom:10px;}'
+  +'table{border-collapse:collapse;width:100%;}th,td{border:1.5px solid #94a3b8;padding:7px 10px;font-size:16px;text-align:left;}th{background:#f1f5f9;}'
+  +'.pg{page-break-after:always;}.pg:last-child{page-break-after:auto;}'
+  +'.band{color:#fff;border-radius:10px;padding:8px 14px;font-size:22px;font-weight:900;margin-bottom:10px;}'
+  +'.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}.card{border:2.5px solid;border-radius:12px;overflow:hidden;break-inside:avoid;}'
+  +'.card .hd{color:#fff;font-weight:900;font-size:16px;padding:5px 12px;display:flex;justify-content:space-between;}'
+  +'.card .bd{padding:8px 12px;font-size:14px;line-height:1.7;}.par{background:#ecfdf5;border-radius:8px;padding:4px 8px;margin-bottom:6px;font-weight:700;}'
+  +'.chip{display:inline-block;border:1.5px solid #cbd5e1;border-radius:999px;padding:1px 9px;margin:2px 3px 2px 0;font-size:14px;}.chip.sp{background:#fef3c7;border-color:#f59e0b;}'
+  +'.bus td{text-align:center;height:48px;font-size:13px;min-width:64px;padding:3px;}.aisle{background:#f8fafc;border:none!important;width:26px;min-width:26px!important;}'
+  +'.foot{margin-top:14px;font-size:13px;color:#475569;border-top:1.5px dashed #94a3b8;padding-top:8px;}.blank{display:inline-block;border-bottom:1.5px solid #64748b;min-width:140px;height:18px;vertical-align:bottom;}';
+  w.document.write('<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>'+ftEsc(title)+'</title><style>'+css+'</style></head><body>'+bodyHTML+'<script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script></body></html>');
+  w.document.close();
+}
+const FT_COLORS = ['#ef4444','#f59e0b','#16a34a','#2563eb','#9333ea','#0891b2','#db2777','#65a30d','#ea580c','#475569'];
+function ftGroupCard(t, g, i){
+  const c = FT_COLORS[i % FT_COLORS.length];
+  const sp = n=>t.special.some(x=>x.seat===n);
+  const par = g.parents.length ? g.parents.map(p=>ftEsc(ftParentLabel(t,p))).join('　') : '（無家長）';
+  const mem = g.members.slice().sort((a,b)=>a-b).map(n=>`<span class="chip ${sp(n)?'sp':''}">${sp(n)?'⭐':''}${n} ${ftEsc(ftName(n))}</span>`).join('');
+  return `<div class="card" style="border-color:${c}"><div class="hd" style="background:${c}"><span>${ftEsc(g.name)}</span><span>${g.members.length} 位同學・${g.parents.length} 位家長</span></div><div class="bd"><div class="par">👪 ${par}</div>${mem}</div></div>`;
+}
+// 一頁總表：給老師／家長／貼公布欄（所有組別一張 A4）
+function ftPrintSummary(){
+  const t=ftTrip(); if(!t) return;
+  const absent = t.absent.slice().sort((a,b)=>a-b).map(n=>`${n}號${ftEsc(ftName(n))}`).join('、') || '無';
+  const html = `<div class="pg">${ftHeader(t,'分組總表')}<div class="sub">參加 ${ftAttendees(t).length} 人・隨行家長 ${t.parents.length} 位・請假：${absent}</div>
+    <div class="grid">${t.groups.map((g,i)=>ftGroupCard(t,g,i)).join('')}</div>
+    ${t.special.length?`<div class="foot">⭐ 特別照顧：${t.special.map(x=>`${x.seat}號 ${ftEsc(ftName(x.seat))}${x.note?'（'+ftEsc(x.note)+'）':''}`).join('、')}</div>`:''}
+    <div class="foot">老師聯絡電話：<span class="blank"></span>　　集合時間／地點：<span class="blank"></span></div></div>`;
+  ftPrintWindow(t.name+' 分組總表', html);
+}
+// 每組一張：大字體，給各組家長／同學拿著，上面有點名欄
+function ftPrintGroups(){
+  const t=ftTrip(); if(!t) return;
+  const html = t.groups.map((g,i)=>{
+    const c = FT_COLORS[i % FT_COLORS.length];
+    const rows = g.members.slice().sort((a,b)=>a-b).map(n=>`<tr><td style="width:70px">${n}</td><td>${ftEsc(ftName(n))}${t.special.some(x=>x.seat===n)?' ⭐':''}</td><td style="width:90px"></td><td style="width:90px"></td></tr>`).join('');
+    const sp = g.members.filter(n=>t.special.some(x=>x.seat===n)).map(n=>{ const x=t.special.find(y=>y.seat===n); return `${n}號 ${ftEsc(ftName(n))}${x&&x.note?'（'+ftEsc(x.note)+'）':''}`; });
+    return `<div class="pg">${ftHeader(t)}<div class="band" style="background:${c}">${ftEsc(g.name)}</div>
+      <h2>👪 隨行家長（${g.parents.length} 位）</h2><div style="font-size:20px;font-weight:700;margin-bottom:6px;">${g.parents.map(p=>ftEsc(ftParentLabel(t,p))).join('　、　')||'（無）'}</div>
+      ${sp.length?`<div style="font-size:14px;color:#b45309;margin-bottom:6px;">⭐ 需特別照顧：${sp.join('、')}</div>`:''}
+      <h2>組員（${g.members.length} 人）</h2><table><tr><th>座號</th><th>姓名</th><th>出發點名</th><th>回程點名</th></tr>${rows}</table>
+      <div class="foot">老師聯絡電話：<span class="blank"></span>　　集合時間／地點：<span class="blank"></span></div></div>`;
+  }).join('');
+  ftPrintWindow(t.name+' 分組表（每組一張）', html);
+}
+function ftHeader(t, extra){ return `<h1>🚌 ${ftEsc(t.name)}${extra?'　'+ftEsc(extra):''}</h1><div class="sub">${t.date?ftEsc(t.date)+'　':''}${t.place?'地點：'+ftEsc(t.place):''}</div>`; }
+function ftPrintBus(){
+  const t=ftTrip(); if(!t) return; const b=t.bus; const {rows,back}=ftBusKeys(t);
+  const cell = key=>{ const o=b.seats[key]; const L=ftSeatLabel(t,key); if(!o) return `<td><span style="color:#94a3b8;font-size:11px;">${L}</span></td>`;
+    const nm = o[0]==='S'? `${o.slice(1)}號<br>${ftEsc(ftName(parseInt(o.slice(1))))}` : ftEsc(ftOccLabel(t,o)); return `<td><span style="color:#94a3b8;font-size:11px;">${L}</span><br><b>${nm}</b></td>`; };
+  const trs = rows.map((r,i)=>`<tr><td style="border:none;width:30px;color:#94a3b8;">${i+1}</td>${r.slice(0,b.left).map(cell).join('')}<td class="aisle"></td>${r.slice(b.left).map(cell).join('')}</tr>`).join('');
+  const backTr = back.length ? `<tr><td style="border:none"></td>${back.map(cell).join('')}</tr>` : '';
+  ftPrintWindow(t.name+' 遊覽車座位', `${ftHeader(t,'遊覽車座位表')}<div class="sub">▲ 車頭（司機・車門）</div><table class="bus">${trs}${backTr}</table>`);
+}
+
 // ─── 鼓勵小卡 ───
 function showEncourageCard(studentName){
   if(!ENCOURAGE_CARDS.length) return;
