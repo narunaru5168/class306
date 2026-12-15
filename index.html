@@ -13811,7 +13811,7 @@ function openWheelSettings(){
   const off=wheelOffList();
   document.getElementById('wheelInfoTitle').textContent='⚙️ 轉盤格子設定（勾選＝放在轉盤上）';
   document.getElementById('wheelInfoBody').innerHTML =
-    `<label style="display:flex;gap:8px;align-items:center;background:#fef3c7;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:.88rem;font-weight:700;cursor:pointer;"><input type="checkbox" id="wheelLimitChk" ${wheelLimitOn()?'checked':''}> 每人每天最多轉 1 次（減少排隊；抽到「再轉一次」不算）</label>`+
+    `<label style="display:flex;gap:8px;align-items:center;background:#fef3c7;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:.88rem;font-weight:700;cursor:pointer;"><input type="checkbox" id="wheelLimitChk" ${wheelLimitOn()?'checked':''}> 星星被鎖住的同學，每天最多轉 1 次（其他同學不限，有機會就能轉；抽到「再轉一次」不算）</label>`+
     '<div style="font-size:.82rem;color:#64748b;margin-bottom:8px;">不勾的格子不會出現在轉盤上，功能和說明都還在，隨時可以再勾回來。設定存在這台電腦的瀏覽器。</div>'+
     '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;">'+
     wheelSegments.map((g,i)=>`<label style="display:flex;gap:8px;align-items:center;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:10px;padding:7px 10px;font-size:.85rem;cursor:pointer;"><input type="checkbox" class="wheelOnChk" data-i="${i}" ${off.some(k=>g.label.includes(k))?'':'checked'}> <span>${g.label}</span></label>`).join('')+
@@ -13924,8 +13924,8 @@ function spinWheel(){
     toast(`⚠️ ${stu?stu.name:'該生'}目前沒有可用的抽選機會，還差 ${CHANCE_THRESHOLD-(stu?(stu.chanceProgress||0):0)} 顆星`);
     return;
   }
-  if(wheelLimitOn() && wheelSpinsToday(stu.id)>=1){
-    toast(`🌙 ${stu.name} 今天已經轉過了，明天再來！（機會幫你留著，不會消失）`);
+  if(wheelLimitOn() && hasPendingRepair(stu) && wheelSpinsToday(stu.id)>=1){
+    toast(`🔒 ${stu.name} 的星星還鎖著（${pendingRepairSummary(stu)}），今天只能轉 1 次。完成後就恢復囉！（機會幫你留著）`);
     return;
   }
   wheelMarkSpin(stu.id, 1);
