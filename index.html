@@ -3331,6 +3331,10 @@ document.body && (document.body.scrollLeft = 0);
   <div style="font-size:.85rem;color:#94a3b8;margin-bottom:4px;">115學年度上學期　306班　教學進度總覽表</div>
   <div style="font-size:.82rem;color:#94a3b8;margin-bottom:16px;">導師：盧筱諼老師　｜　國語：翰林版　數學：康軒版　社會：翰林版</div>
 
+  <div style="display:flex;gap:8px;margin-bottom:12px;"><button id="tpTab1" class="btn btn-primary" onclick="tpTerm(1)">上學期</button><button id="tpTab2" class="btn" onclick="tpTerm(2)">下學期（行事曆已排）</button></div>
+  <div id="tpTerm2" style="display:none;"></div>
+  <div id="tpTerm1">
+
   <div class="card" style="margin-bottom:12px;cursor:pointer;background:linear-gradient(135deg,#fce7f3,#fbcfe8);border-left:6px solid #ec4899;"
        onclick="const p=document.getElementById('planResourceLinks'); p.style.display = p.style.display==='none' ? 'block' : 'none'; this.querySelector('.arrow').textContent = p.style.display==='none' ? '▼' : '▲';">
     <div style="display:flex;align-items:center;justify-content:space-between;">
@@ -5667,6 +5671,8 @@ p.___~p.___）、放鬆心情迎接考試</em></td>
     <div style="font-size:.75rem;color:#94a3b8;margin-top:6px;">＊3月那一列手寫字跡較不清楚，內容依判讀輸入，建議之後對照原始公文確認一次。</div>
   </div>
 
+
+  </div><!-- /tpTerm1 -->
 </div>
 
 <!-- ─────────────── 班費收支 ─────────────── -->
@@ -7230,6 +7236,7 @@ function showPage(name) {
   if(name==='weekly') { renderWeeklyTodoList(); renderReadingLogList(); }
   if(name==='chinese') renderChinese();
   if(name==='fieldtrip') renderFieldTrip();
+  if(name==='teachingplan') tpTerm(1);
   if(name==='seating') ensureDefaultFixedSeats();
   if(name==='seating' && students.length>=26){
     // 座位表是空的，或裡面記的學生編號跟目前名單對不上（看起來也是空的）時，自動套用手寫座位表
@@ -14728,6 +14735,233 @@ function ftPrintBus(){
   const trs = rows.map((r,i)=>`<tr><td style="border:none;width:30px;color:#94a3b8;">${i+1}</td>${r.slice(0,b.left).map(cell).join('')}<td class="aisle"></td>${r.slice(b.left).map(cell).join('')}</tr>`).join('');
   const backTr = back.length ? `<tr><td style="border:none"></td>${back.map(cell).join('')}</tr>` : '';
   ftPrintWindow(t.name+' 遊覽車座位', `${ftHeader(t,'遊覽車座位表')}<div class="sub">▲ 車頭（司機・車門）</div><table class="bus">${trs}${backTr}</table>`);
+}
+
+// ═══════════ 📋 下學期教學進度規劃（115學年度第2學期） ═══════════
+// 日期依「115學年度第2學期重要行事曆」（2/11 開學～6/30 休業式）；課表沿用上學期（國語、數學週一至週四各 1 節，社會週一第7節＋週五第1、2節）
+const TP2_START = new Date(2027,1,7); // 第1週的週日（2/7）
+const TP2_HOLIDAYS = {'3/1':'和平紀念日補假','4/2':'園遊會補休','4/5':'清明節','4/6':'兒童節補假','4/30':'勞動節補假','6/9':'端午節'};
+const TP2_EXAMS = {'4/15':'期中評量','4/16':'期中評量','6/22':'期末評量','6/23':'期末評量'};
+const TP2_EVENTS = {'2/11':'開學、教科書發放','2/19':'學校日','3/4':'防災預演(暫定)','3/9':'四年級健身操選拔賽','3/11':'防災正式演練(暫定)','3/15':'游泳週第一階段 3/15～3/26','3/27':'園遊會(週六)','4/20':'翻轉上下課日','5/3':'游泳週第二階段 5/3～5/14','5/4':'母親節感恩大會','5/11':'2-6年級校內作文比賽','5/17':'神拍魔球 5/17～5/24','6/1':'防空疏散避難演練(暫定)','6/16':'畢業典禮(暫定)','6/29':'課後班最後一日','6/30':'休業式'};
+const TP2_SCHEDULE = { '國語':[1,1,1,1,0], '數學':[1,1,1,1,0], '社會':[1,0,0,0,2] }; // 週一～週五各幾節
+const TP2_SUBJECTS = ['國語','數學','社會'];
+const TP2_DEFAULT = {
+  '國語': ['開學：發放課本、認識下冊目次與常規','第壹單元 人物組曲｜第一課 拔不起來的筆','第二課 還差一點','第三課 用膝蓋跳舞的女孩','統整活動一','第貳單元 臺灣風景畫｜第四課 靜靜的淡水河','第五課 茶鄉鹿谷','第六課 月世界之旅','統整活動二＋愛閱讀一（熱愛昆蟲的法布爾）','期中複習（第1～6課）','第參單元 生活小智慧｜第七課 做泡菜','第八課 行人的守護者','第九課 就愛兩兩在一起','統整活動三','第肆單元 奇幻故事屋｜第十課 飛行員和小王子','第十一課 畫龍點睛','第十二課 掉進一個兔子洞','統整活動四','愛閱讀二（巨人傳說）＋期末複習（第7～12課）','期末總複習','試卷檢討、閱讀活動、結業'],
+  '數學': ['開學常規、發放課本習作','第1單元 分數的加減：和1一樣大的分數、分數的加法','第1單元：分數的減法／第2單元 除法：二位數÷一位數','第2單元：三位數÷一位數','第2單元：加與除、減與除的兩步驟問題','第3單元 尋找規律：圖形的規律、數字的規律','第3單元：數形規律的應用','第4單元 公斤和公克：認識1公斤、3公斤秤、量感與估測','第4單元：公斤和公克的換算、重量的加減','期中複習（第1～4單元）','第5單元 小數：一位小數、十分位、大小比較','第5單元：小數的加減、1毫米＝0.1公分','第6單元 圓：認識圓、使用圓規','第7單元 乘法與除法：乘與除的關係','第7單元：被乘數／乘數、被除數／除數未知','第8單元 時間：一日24小時','第8單元：時、分和秒','第8單元：時分的加減計算','第9單元 統計表：報讀一維、二維表格','期末總複習','試卷檢討、數學遊戲、結業'],
+  '社會': ['開學常規、認識社會課本','第一單元 我居住的地方','第一單元 我居住的地方（續）','第二單元 生活的空間','第二單元（續）','第二單元（續）／統整','第三單元 生活中的各行各業','第三單元（續）','期中複習（第一、二單元）','期中複習','第三單元（續）／第四單元 生活與工作的轉變','第四單元（續）','第四單元（續）','第五單元 儲蓄與消費','第五單元（續）','第五單元（續）','第六單元 小小街道觀察家（實地踏查）','第六單元（續）','期末複習','期末複習','結業、分享'],
+  '備註': ['','','','','','','','','','期中評量 4/15～4/16','','','','','','','','','','期末評量 6/22～6/23','']
+};
+let tp2Data = null;
+function tp2Key(d){ return (d.getMonth()+1)+'/'+d.getDate(); }
+function tp2WeekDays(w){ // 回傳該週週一～週五的日期資訊
+  const out=[]; for(let i=1;i<=5;i++){ const d=new Date(TP2_START.getTime()+ (w*7+i)*86400000); const k=tp2Key(d);
+    const first=new Date(2027,1,11), last=new Date(2027,5,30);
+    const inTerm = d>=first && d<=last;
+    out.push({d,k,wd:i-1,inTerm,hol:!inTerm?'（非上課日）':(TP2_HOLIDAYS[k]||''),exam:TP2_EXAMS[k]||'',ev:TP2_EVENTS[k]||''}); }
+  return out;
+}
+function tp2Periods(w){ const c={'國語':0,'數學':0,'社會':0}; tp2WeekDays(w).forEach(x=>{ if(!x.inTerm||x.hol||x.exam) return; TP2_SUBJECTS.forEach(s=>c[s]+=TP2_SCHEDULE[s][x.wd]); }); return c; }
+const TP2_NORMAL = {'國語':4,'數學':4,'社會':3};
+async function tpInit(){
+  if(!tp2Data){ let v=null; try{ v=await fetchField('class306/teachingPlan2', null); }catch(e){}
+    if(!v){ try{ v=JSON.parse(localStorage.getItem('cls_teachingPlan2')||'null'); }catch(e){} }
+    tp2Data = v && typeof v==='object' ? v : {}; }
+  tpRenderTerm2();
+}
+function tpTerm(n){
+  document.getElementById('tpTerm1').style.display = n===1?'block':'none';
+  document.getElementById('tpTerm2').style.display = n===2?'block':'none';
+  document.getElementById('tpTab1').className = n===1?'btn btn-primary':'btn';
+  document.getElementById('tpTab2').className = n===2?'btn btn-primary':'btn';
+  if(n===2) tpInit();
+}
+function tp2Get(sub,w){ const o=tp2Data[sub]; if(o && o[w]!=null) return o[w]; return TP2_DEFAULT[sub][w]||''; }
+function tp2Set(sub,w,v){ tp2Data[sub]=tp2Data[sub]||{}; tp2Data[sub][w]=v; tp2SaveSoon(); }
+function tp2Reset(){ if(!confirm('要還原成預設草稿嗎？你自己改過的內容會消失。')) return; tp2Data={}; saveField('class306/teachingPlan2', tp2Data, 'cls_teachingPlan2'); tpRenderTerm2(); toast('已還原預設草稿'); }
+function tpRenderTerm2(){
+  const el=document.getElementById('tpTerm2'); if(!el||!tp2Data) return;
+  const names=['一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','二十一'];
+  const WD='一二三四五';
+  const totals={'國語':0,'數學':0,'社會':0};
+  const rows=[];
+  for(let w=0;w<21;w++){
+    const days=tp2WeekDays(w); const per=tp2Periods(w); TP2_SUBJECTS.forEach(s=>totals[s]+=per[s]);
+    const a=days[0].d, b=days[4].d;
+    const chips=days.map(x=>{
+      let bg='#e0f2fe',fg='#0369a1',t=x.ev||'',lab=x.k.split('/')[1]+WD[x.wd];
+      if(!x.inTerm){bg='#f1f5f9';fg='#cbd5e1';t='非上課日';}
+      else if(x.hol){bg='#e5e7eb';fg='#6b7280';t=x.hol;}
+      else if(x.exam){bg='#fed7aa';fg='#c2410c';t=x.exam;}
+      else if(x.ev){bg='#dcfce7';fg='#15803d';}
+      return `<span title="${ftEsc(t)}" style="display:inline-block;background:${bg};color:${fg};border-radius:6px;padding:1px 6px;margin:1px;font-size:.72rem;font-weight:700;">${lab}${t&&x.inTerm?'＊':''}</span>`; }).join('');
+    const notes=days.filter(x=>x.inTerm&&(x.hol||x.exam||x.ev)).map(x=>`${x.k}${x.hol||x.exam||x.ev}`).join('、');
+    const cell=s=>{ const n=per[s], lack=n<TP2_NORMAL[s];
+      return `<td style="padding:4px;border:1px solid #e2e8f0;vertical-align:top;"><div style="font-size:.7rem;font-weight:800;color:${lack?'#dc2626':'#64748b'};margin-bottom:2px;">${n} 節${lack?' ⚠':''}</div><textarea oninput="tp2Set('${s}',${w},this.value)" rows="3" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:4px;font-size:.78rem;font-family:inherit;resize:vertical;">${ftEsc(tp2Get(s,w))}</textarea></td>`; };
+    rows.push(`<tr><td style="padding:6px;border:1px solid #e2e8f0;vertical-align:top;text-align:center;background:#f5f3ff;white-space:nowrap;"><div style="font-weight:800;color:#7c3aed;">第${names[w]}週</div><div style="font-size:.72rem;color:#64748b;">${tp2Key(a)}～${tp2Key(b)}</div></td>
+      <td style="padding:4px 6px;border:1px solid #e2e8f0;vertical-align:top;min-width:150px;"><div>${chips}</div><div style="font-size:.7rem;color:#64748b;margin-top:2px;">${ftEsc(notes)}</div></td>${TP2_SUBJECTS.map(cell).join('')}
+      <td style="padding:4px;border:1px solid #e2e8f0;vertical-align:top;"><textarea oninput="tp2Set('備註',${w},this.value)" rows="3" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:4px;font-size:.78rem;font-family:inherit;resize:vertical;">${ftEsc(tp2Get('備註',w))}</textarea></td></tr>`);
+  }
+  const th='padding:8px 6px;border:1px solid #e2e8f0;background:linear-gradient(135deg,#5BB8F5,#A855F7);color:#fff;';
+  el.innerHTML = `<div style="font-size:.85rem;color:#94a3b8;margin-bottom:4px;">115學年度下學期（2/11 開學～6/30 休業式）　306班　教學進度規劃（草稿，可直接修改，自動儲存）</div>
+    <div style="font-size:.82rem;color:#475569;background:#fffbeb;border:1.5px solid #fde68a;border-radius:10px;padding:8px 12px;margin-bottom:10px;line-height:1.7;">
+      📌 <b>預設內容怎麼來的</b>：<br>
+      ・📖 國語（翰林）：課次與順序已用 3 份 115 學年度下學期的翰林三年級課程計畫互相對照過，結果一致（12 課、4 次統整活動、2 次愛閱讀）。<br>
+      ・🔢 數學（康軒）：單元與活動順序已用 2 份 115 學年度下學期的康軒三年級課程計畫對照過，結果一致（9 個單元）。<br>
+      ・🌍 社會（翰林）：<b>115 下學期的課名我沒查到</b>（公開的計畫幾乎都是南一版），這裡只放單元名稱，等 2/11 領到課本後，請對照目次改成實際課名。<br>
+      ・週次是依你們學校行事曆重新排過的，不是照其他學校的週次。<br>
+      📌 課表沿用上學期：國語、數學週一至週四各 1 節，社會週一第7節＋週五第1、2節。節數前出現 ⚠ 表示這週比平常少（放假或評量）。
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;font-size:.75rem;color:#555;">
+      <span><span style="background:#e0f2fe;color:#0369a1;border-radius:6px;padding:1px 8px;font-weight:700;">上課</span></span><span><span style="background:#dcfce7;color:#15803d;border-radius:6px;padding:1px 8px;font-weight:700;">有活動＊</span></span><span><span style="background:#e5e7eb;color:#6b7280;border-radius:6px;padding:1px 8px;font-weight:700;">放假</span></span><span><span style="background:#fed7aa;color:#c2410c;border-radius:6px;padding:1px 8px;font-weight:700;">評量</span></span>
+      <button class="btn" style="background:#fff7ed;color:#c2410c;font-size:.78rem;padding:4px 12px;" onclick="tp2Print()">🖨️ 列印進度表</button>
+      <button class="btn" style="background:#f1f5f9;color:#475569;font-size:.78rem;padding:4px 12px;" onclick="tp2Reset()">還原預設草稿</button>
+    </div>
+    <div style="background:#f0f9ff;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:.82rem;color:#0c4a6e;line-height:1.7;">
+      🧮 <b>全學期可用節數</b>（已扣掉放假和評量日）：國語 ${totals['國語']} 節、數學 ${totals['數學']} 節、社會 ${totals['社會']} 節。<br>
+      社會一般規劃整學期約 60 節（請對照學校課發會的課程計畫），目前少 ${Math.max(0,60-totals['社會'])} 節，可能需要精簡活動或用彈性課程借節。
+    </div>
+    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.8rem;min-width:900px;"><thead><tr><th style="${th}width:8%">週次</th><th style="${th}width:16%">日期／行事</th><th style="${th}width:21%">📖 國語（翰林）</th><th style="${th}width:21%">🔢 數學（康軒）</th><th style="${th}width:17%">🌍 社會（翰林）</th><th style="${th}width:17%">備註</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
+    <div class="section-title" style="font-size:1.05rem;margin-top:20px;">📅 逐日教學進度暨回家作業（已排開放假、補假與評量日）</div>
+    <div style="font-size:.78rem;color:#94a3b8;margin-bottom:8px;">灰底＝放假（進度順延）、橘底＝評量日、綠色＝學校活動；每天教完在最右邊打勾，上面就會顯示進度到哪裡。內容、作業都能直接改。</div>
+    <div style="background:#faf5ff;border:1.5px solid #e9d5ff;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:.82rem;line-height:1.7;"><div style="font-weight:800;margin-bottom:4px;">📍 目前進度</div><div id="tp2Progress"></div></div>
+    <button class="btn" style="background:#fff7ed;color:#c2410c;font-size:.78rem;padding:4px 12px;margin-bottom:8px;" onclick="tp2PrintDaily()">🖨️ 列印逐日進度表</button>
+    ${tp2DailyHTML()}`;
+  tp2RenderProgress();
+}
+// ── 逐日進度（國語／數學／社會）──
+const TP2_WD = '一二三四五';
+const TP2_CN_LESSON = ['第壹單元 人物組曲｜第一課 拔不起來的筆','第二課 還差一點','第三課 用膝蓋跳舞的女孩','第貳單元 臺灣風景畫｜第四課 靜靜的淡水河','第五課 茶鄉鹿谷','第六課 月世界之旅','第參單元 生活小智慧｜第七課 做泡菜','第八課 行人的守護者','第九課 就愛兩兩在一起','第肆單元 奇幻故事屋｜第十課 飛行員和小王子','第十一課 畫龍點睛','第十二課 掉進一個兔子洞'];
+// 每週的國語類型：-1 開學, 0-11 第N+1課, 'T1'..'T4' 統整活動, 'R1' 統整二＋愛閱讀一, 'M' 期中複習, 'E' 愛閱讀二＋期末複習, 'F' 期末最後複習, 'Z' 結業
+const TP2_CN_WEEKS = ['O',0,1,2,'T1',3,4,5,'R1','M',6,7,8,'T3',9,10,11,'T4','E','F','Z'];
+const TP2_MATH_STEPS = [
+ ['開學：發放課本習作、認識下冊單元'],
+ ['第1單元 分數的加減｜活動一：和1一樣大的分數','第1單元｜活動二：分數的加法','第1單元｜習作練習（一）（二）','第1單元｜分組討論／應用題挑戰'],
+ ['第1單元｜活動三：分數的減法','第1單元｜習作練習＋單元小考','第2單元 除法｜活動一：二位數除以一位數','第2單元｜習作練習（一）'],
+ ['第2單元｜活動二：三位數除以一位數（一）','第2單元｜活動二：三位數除以一位數（二）','第2單元｜習作練習','第2單元｜分組討論／應用題'],
+ ['第2單元｜活動三：加與除的兩步驟問題','第2單元｜活動四：減與除的兩步驟問題','第2單元｜習作練習＋單元小考','第3單元 尋找規律｜活動一：圖形的規律'],
+ ['第3單元｜活動一（續）：圖形的規律','第3單元｜活動二：數字的規律','第3單元｜習作練習','第3單元｜分組討論／應用題'],
+ ['第3單元｜活動三：數形規律的應用','第3單元｜習作練習＋單元小考','第4單元 公斤和公克｜活動一：認識1公斤秤','第4單元｜活動一（續）：實際操作秤重'],
+ ['第4單元｜活動二：認識3公斤秤','第4單元｜活動三：重量的量感與估測（實作）','第4單元｜活動四：公斤和公克的換算（一）','第4單元｜活動四：公斤和公克的換算（二）'],
+ ['第4單元｜活動五：重量的加減計算','第4單元｜習作練習＋單元小考'],
+ ['期中複習：第1～2單元（分數的加減、除法）','期中複習：第3～4單元（尋找規律、公斤和公克）','期中模擬測驗與訂正'],
+ ['第5單元 小數｜活動一：認識一位小數','第5單元｜活動二：認識十分位','第5單元｜活動三：小數的大小比較','第5單元｜習作練習'],
+ ['第5單元｜活動四：小數的加減','第5單元｜活動五：1毫米＝0.1公分','第5單元｜習作練習＋單元小考','第6單元 圓｜活動一：認識圓'],
+ ['第6單元｜活動一（續）：圓心、半徑、直徑','第6單元｜活動二：使用圓規畫圓（實作）','第6單元｜習作練習＋單元小考','第7單元 乘法與除法｜活動一：乘與除的關係'],
+ ['第7單元｜活動一（續）：乘與除的關係','第7單元｜活動二：被乘數或乘數未知的問題','第7單元｜活動三：被除數或除數未知的問題','第7單元｜習作練習'],
+ ['第7單元｜分組討論／應用題挑戰','第7單元｜單元小考與訂正','第8單元 時間｜活動一：一日24小時','第8單元｜活動一（續）：時刻與24小時制練習'],
+ ['第8單元｜活動二：時、分和秒（一）','第8單元｜活動二：時、分和秒（二）','第8單元｜習作練習','第8單元｜分組討論／應用題'],
+ ['第8單元｜活動三：時分的加減計算（一）','第8單元｜活動三：時分的加減計算（二）','第8單元｜習作練習＋單元小考','第9單元 統計表｜活動一：報讀一維表格'],
+ ['第9單元｜活動一（續）、活動二：報讀二維表格','第9單元｜習作練習','第9單元｜單元小考與訂正'],
+ ['期末複習：第1～3單元','期末複習：第4～6單元','期末複習：第7～9單元','期末模擬測驗與訂正'],
+ ['期末總複習、考前叮嚀'],
+ ['試卷檢討與訂正','數學遊戲／趣味數學','結業：整理習作、暑假數學活動']
+];
+function tp2CnSteps(w){
+  const t=TP2_CN_WEEKS[w];
+  if(t==='O') return [['開學：發放課本、認識下冊目次與常規','✏ 書包整理、明日課本檢查']];
+  if(typeof t==='number'){ const n=TP2_CN_LESSON[t];
+    return [[n+'：生字快攻（上半 1～8）、課文導入與朗讀 P1～P3','✏ 甲乙本生字（p.___）'],
+            [n+'：生字快攻（下半 9～15）、語詞組別對戰、課文朗讀 P4～P6','✏ 甲乙本語詞（p.___）'],
+            [n+'：明星造句展示、課文深讀（主旨）、修辭教學','✏ 造詞造句（選 5～8 個語詞，有條件版）'],
+            [n+'：課堂練習掃尾、國語作業簿當堂寫','✏ 國語習作 p.___（週五前完成）']]; }
+  if(t==='T1'||t==='T3'||t==='T4'){ const n={T1:'統整活動一',T3:'統整活動三',T4:'統整活動四'}[t];
+    return [[n+'：語文天地（字詞句型應用）','✏ 語文天地習作 p.___'],[n+'：閱讀理解與表達練習','✏ 國語課堂練習 p.___'],[n+'：寫作／口語表達（分組發表）','✏ 寫作草稿'],[n+'：單元複習＋小考（生字語詞）','✏ 錯字訂正、複習生字語詞']]; }
+  if(t==='R1') return [['統整活動二：語文天地、閱讀理解與表達練習','✏ 語文天地習作 p.___'],['愛閱讀一〈熱愛昆蟲的法布爾〉：導讀、閱讀單','✏ 愛閱讀心得小卡']];
+  if(t==='M') return [['期中複習：第一～三課生字語詞、課文重點','✏ 複習第一～三課生字語詞'],['期中複習：第四～六課生字語詞、課文重點','✏ 複習第四～六課生字語詞'],['期中複習：修辭、成語、模擬測驗與訂正','✏ 考前複習、整理書包']];
+  if(t==='E') return [['愛閱讀二〈巨人傳說〉：導讀、閱讀單','✏ 愛閱讀心得小卡'],['期末複習：第七～九課生字語詞、課文重點','✏ 複習第七～九課生字語詞'],['期末複習：第十～十二課生字語詞、課文重點','✏ 複習第十～十二課生字語詞'],['期末複習：修辭、成語、課堂練習總複習','✏ 考前複習']];
+  if(t==='F') return [['期末總複習、考前叮嚀','✏ 複習生字語詞、課文重點、整理書包']];
+  return [['試卷檢討、訂正','✏ 錯題訂正'],['閱讀活動：班級共讀分享','✏ 暑假閱讀計畫'],['結業：整理課本習作、暑假叮嚀','']];
+}
+function tp2MathHw(c){ if(/小考|模擬測驗/.test(c)) return '✏ 訂正小考、複習單元重點'; if(/複習/.test(c)) return '✏ 複習卷／課本重點整理'; if(/應用題|討論|挑戰/.test(c)) return '✏ 數學課堂練習 p.___（挑戰題）'; if(/結業|遊戲|檢討/.test(c)) return ''; if(/習作練習/.test(c)) return '✏ 數學習作 p.___（二）'; if(/開學/.test(c)) return '✏ 數學課本封面認識學習單'; return '✏ 數學習作 p.___（一）'; }
+function tp2Fit(list,n){ // list: [[c,h],...]；把步驟排進 n 天
+  if(n<=0) return []; if(list.length===n) return list.slice();
+  if(list.length>n){ const head=list.slice(0,n-1), tail=list.slice(n-1); const pre=tail[0][0].split('：')[0]+'：';
+    const parts=tail.map((x,i)=> i>0 && x[0].startsWith(pre) ? x[0].slice(pre.length) : x[0]);
+    head.push([parts.join('＋'), tail[tail.length-1][1]]); return head; }
+  const out=list.slice(); while(out.length<n) out.push(['彈性：補強練習、訂正與習作補寫','✏ 訂正未完成的習作']); return out; }
+// 回傳 {key:[內容,作業]} 與每週結構
+function tp2BuildDaily(){
+  const weeks=[]; const defs={};
+  for(let w=0;w<21;w++){
+    const days=tp2WeekDays(w); const rows=[]; const lost=[];
+    const by={'國語':[],'數學':[],'社會':[]};
+    days.forEach(x=>{
+      const base=(x.inTerm&&!x.hol&&!x.exam);
+      if(base) TP2_SUBJECTS.forEach(s=>{ if(TP2_SCHEDULE[s][x.wd]>0) by[s].push(x); });
+      else if(x.inTerm){ const l=TP2_SUBJECTS.filter(s=>TP2_SCHEDULE[s][x.wd]>0).map(s=>s+TP2_SCHEDULE[s][x.wd]+'節'); if(l.length) lost.push(`${x.k}(${TP2_WD[x.wd]}) ${x.hol||x.exam}：本週少 ${l.join('、')}`); }
+    });
+    const cn=tp2Fit(tp2CnSteps(w), by['國語'].length);
+    by['國語'].forEach((x,i)=>defs[x.k+'|國語']=cn[i]);
+    const ms=tp2Fit(TP2_MATH_STEPS[w].map(c=>[c,tp2MathHw(c)]), by['數學'].length);
+    by['數學'].forEach((x,i)=>defs[x.k+'|數學']=ms[i]);
+    const soc=tp2Get('社會',w); const rev=/複習/.test(soc); const nS=by['社會'].length;
+    by['社會'].forEach((x,i)=>{ const first=(i===0&&nS>1)||nS===1&&x.wd===0; const fri=x.wd===4;
+      let c=soc, h='';
+      if(w===0){ c=soc; h='✏ 認識社會課本、準備文具'; }
+      else if(rev){ c=soc+(fri?'：模擬測驗與訂正（2節）':'：重點整理'); h='✏ 複習課本重點'; }
+      else if(fri){ c=soc+'｜活動討論、探究與習作（2節）'; h='✏ 社會習作 p.___'; }
+      else { c=soc+'｜課文導讀'; h='✏ 預習課文、圈出關鍵詞'; }
+      defs[x.k+'|社會']=[c,h]; });
+    weeks.push({w,days,by,lost});
+  }
+  return {weeks,defs};
+}
+function tp2D(k,s,f,defs){ const v=(tp2Data.daily||{})[k+'|'+s+'|'+f]; if(v!=null) return v; const d=defs[k+'|'+s]; return d?d[f==='c'?0:1]:''; }
+let tp2Timer=null;
+function tp2SaveSoon(){ clearTimeout(tp2Timer); tp2Timer=setTimeout(()=>saveField('class306/teachingPlan2', tp2Data, 'cls_teachingPlan2'),600); }
+function tp2SetD(k,s,f,v){ tp2Data.daily=tp2Data.daily||{}; tp2Data.daily[k+'|'+s+'|'+f]=v; tp2SaveSoon(); }
+function tp2Done(k,s,on){ tp2Data.done=tp2Data.done||{}; if(on) tp2Data.done[k+'|'+s]=1; else delete tp2Data.done[k+'|'+s]; tp2SaveSoon(); tp2RenderProgress(); }
+function tp2RenderProgress(){
+  const el=document.getElementById('tp2Progress'); if(!el||!tp2Data) return;
+  const B=tp2BuildDaily(); const done=tp2Data.done||{}; const out=[];
+  TP2_SUBJECTS.forEach(s=>{ let total=0,cnt=0,last=null;
+    B.weeks.forEach(wk=>wk.by[s].forEach(x=>{ total++; if(done[x.k+'|'+s]){cnt++; last=x;} }));
+    const txt = last? `${last.k}（${TP2_WD[last.wd]}）${tp2D(last.k,s,'c',B.defs)}` : '尚未開始';
+    out.push(`<div style="margin-bottom:4px;"><b>${s}</b>　已教 ${cnt}／${total} 堂　<span style="color:#7c3aed;">進度到：${ftEsc(txt)}</span></div>`); });
+  el.innerHTML = out.join('');
+}
+function tp2DailyHTML(){
+  const B=tp2BuildDaily(); const done=tp2Data.done||{}; const names=['一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','二十一'];
+  const ta=(k,s,f,v)=>`<textarea oninput="tp2SetD('${k}','${s}','${f}',this.value)" rows="2" style="width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:4px;font-size:.78rem;font-family:inherit;resize:vertical;">${ftEsc(v)}</textarea>`;
+  const th='padding:6px;border:1px solid #e2e8f0;background:linear-gradient(135deg,#5BB8F5,#A855F7);color:#fff;';
+  return B.weeks.map(wk=>{
+    const {w,days,by,lost}=wk; const a=days[0].d,b=days[4].d;
+    const rows=[]; const colorOf={'國語':'#fdf2f8','數學':'#eff6ff','社會':'#f0fdf4'};
+    days.forEach(x=>{
+      const lab=`${x.k}（${TP2_WD[x.wd]}）`;
+      if(!x.inTerm) return;
+      if(x.hol){ rows.push(`<tr style="background:#e5e7eb;"><td style="padding:7px;border:1px solid #e2e8f0;text-align:center;font-weight:800;background:#9ca3af;color:#fff;white-space:nowrap;">${lab}</td><td style="padding:7px;border:1px solid #e2e8f0;font-weight:800;color:#6b7280;">放假</td><td colspan="3" style="padding:7px;border:1px solid #e2e8f0;color:#6b7280;">🏖️ ${ftEsc(x.hol)}，全校放假（進度已排開、順延，不排課）</td></tr>`); return; }
+      if(x.exam){ rows.push(`<tr style="background:#ffedd5;"><td style="padding:7px;border:1px solid #e2e8f0;text-align:center;font-weight:800;background:#f97316;color:#fff;white-space:nowrap;">${lab}</td><td style="padding:7px;border:1px solid #e2e8f0;font-weight:800;color:#c2410c;">評量</td><td colspan="3" style="padding:7px;border:1px solid #e2e8f0;color:#c2410c;">📝 ${ftEsc(x.exam)}（考試科目依學校通知；本日不排新進度）</td></tr>`); return; }
+      const subs=TP2_SUBJECTS.filter(s=>by[s].includes(x));
+      const evRow = x.ev ? `<tr><td colspan="5" style="padding:4px 8px;border:1px solid #e2e8f0;background:#f0fdf4;color:#15803d;font-size:.75rem;">🔔 ${ftEsc(x.k+' '+x.ev)}</td></tr>` : '';
+      subs.forEach((s,i)=>{ const key=x.k;
+        rows.push(`<tr style="background:${colorOf[s]};${i===0?'border-top:3px solid #A855F7;':''}">${i===0?`<td rowspan="${subs.length}" style="padding:7px;border:1px solid #e2e8f0;text-align:center;font-weight:800;background:#7c3aed;color:#fff;white-space:nowrap;">${lab}</td>`:''}<td style="padding:5px;border:1px solid #e2e8f0;font-weight:800;white-space:nowrap;">${s}${TP2_SCHEDULE[s][x.wd]>1?'<br><span style="font-size:.68rem;color:#64748b;">'+TP2_SCHEDULE[s][x.wd]+'節</span>':''}</td><td style="padding:4px;border:1px solid #e2e8f0;">${ta(key,s,'c',tp2D(key,s,'c',B.defs))}</td><td style="padding:4px;border:1px solid #e2e8f0;">${ta(key,s,'h',tp2D(key,s,'h',B.defs))}</td><td style="padding:4px;border:1px solid #e2e8f0;text-align:center;"><input type="checkbox" ${done[key+'|'+s]?'checked':''} onchange="tp2Done('${key}','${s}',this.checked)" title="教完打勾"></td></tr>`); });
+      if(evRow) rows.push(evRow);
+    });
+    const lostHtml = lost.length ? `<div style="background:#fff7ed;border:1.5px solid #fdba74;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:.78rem;color:#9a3412;line-height:1.7;">⚠ ${lost.map(ftEsc).join('<br>⚠ ')}<br>→ 這週的進度已自動壓縮，請確認內容是否要再調整。</div>` : '';
+    const sum=TP2_SUBJECTS.map(s=>`${s}：${ftEsc(tp2Get(s,w).split('：')[0].slice(0,26))}`).join('｜');
+    return `<details style="margin-bottom:8px;border:1.5px solid #e9d5ff;border-radius:12px;background:#faf5ff;"><summary style="cursor:pointer;padding:10px 14px;font-weight:800;font-size:.9rem;">🗂️ 第${names[w]}週（${tp2Key(a)}～${tp2Key(b)}）${lost.length?' ⚠':''}<span style="font-weight:400;font-size:.74rem;color:#64748b;display:block;">${sum}</span></summary><div style="padding:0 10px 10px;overflow-x:auto;">${lostHtml}<table style="width:100%;border-collapse:collapse;font-size:.8rem;min-width:700px;"><thead><tr><th style="${th}width:11%">日期</th><th style="${th}width:8%">科目</th><th style="${th}width:41%">當日教學內容</th><th style="${th}width:32%">回家作業</th><th style="${th}width:8%">教完</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></details>`;
+  }).join('');
+}
+function tp2PrintDaily(){
+  if(!tp2Data) return; const B=tp2BuildDaily(); const names=['一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','二十一'];
+  const html=B.weeks.map(wk=>{ const rows=[];
+    wk.days.forEach(x=>{ if(!x.inTerm) return; const lab=`${x.k}（${TP2_WD[x.wd]}）`;
+      if(x.hol){ rows.push(`<tr style="background:#e5e7eb"><td>${lab}</td><td>放假</td><td colspan="2">${ftEsc(x.hol)}（不排課，進度順延）</td></tr>`); return; }
+      if(x.exam){ rows.push(`<tr style="background:#ffedd5"><td>${lab}</td><td>評量</td><td colspan="2">${ftEsc(x.exam)}</td></tr>`); return; }
+      TP2_SUBJECTS.filter(s=>wk.by[s].includes(x)).forEach((s,i)=>rows.push(`<tr><td style="white-space:nowrap">${i===0?lab+(x.ev?'<br><span style="font-size:11px;color:#15803d">'+ftEsc(x.ev)+'</span>':''):''}</td><td>${s}</td><td style="font-size:13px">${ftEsc(tp2D(x.k,s,'c',B.defs))}</td><td style="font-size:13px">${ftEsc(tp2D(x.k,s,'h',B.defs))}</td></tr>`)); });
+    return `<div class="pg"><h2>第${names[wk.w]}週（${tp2Key(wk.days[0].d)}～${tp2Key(wk.days[4].d)}）</h2>${wk.lost.length?'<div style="font-size:12px;color:#9a3412;margin-bottom:4px;">⚠ '+wk.lost.map(ftEsc).join('；')+'</div>':''}<table><thead><tr><th>日期</th><th>科目</th><th>當日教學內容</th><th>回家作業</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`; }).join('');
+  ftPrintWindow('115學年度下學期逐日教學進度', `<h1>115學年度下學期　306班　逐日教學進度</h1><div class="sub">灰底＝放假（進度已排開）　橘底＝評量日</div>${html}`);
+}
+
+function tp2Print(){
+  if(!tp2Data) return;
+  const names=['一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','二十一'];
+  const trs=[]; for(let w=0;w<21;w++){ const d=tp2WeekDays(w), per=tp2Periods(w);
+    const notes=d.filter(x=>x.inTerm&&(x.hol||x.exam||x.ev)).map(x=>`${x.k}${x.hol||x.exam||x.ev}`).join('、');
+    const c=s=>`${ftEsc(tp2Get(s,w))}<div style="font-size:11px;color:${per[s]<TP2_NORMAL[s]?'#dc2626':'#94a3b8'};">${per[s]}節</div>`;
+    trs.push(`<tr><td style="white-space:nowrap;text-align:center;font-weight:700;">第${names[w]}週<br><span style="font-size:11px;font-weight:400;">${tp2Key(d[0].d)}～${tp2Key(d[4].d)}</span></td><td style="font-size:12px;">${ftEsc(notes)}</td><td style="font-size:13px;">${c('國語')}</td><td style="font-size:13px;">${c('數學')}</td><td style="font-size:13px;">${c('社會')}</td><td style="font-size:12px;">${ftEsc(tp2Get('備註',w))}</td></tr>`); }
+  ftPrintWindow('115學年度下學期教學進度', `<h1>115學年度下學期　306班　教學進度表</h1><div class="sub">2/11 開學～6/30 休業式　｜　國語：翰林　數學：康軒　社會：翰林</div><table><thead><tr><th>週次</th><th>行事</th><th>國語</th><th>數學</th><th>社會</th><th>備註</th></tr></thead><tbody>${trs.join('')}</tbody></table>`);
 }
 
 // ─── 鼓勵小卡 ───
