@@ -14775,7 +14775,20 @@ function tpTerm(n){
   document.getElementById('tpTab2').className = n===2?'btn btn-primary':'btn';
   if(n===2) tpInit();
 }
-function tp2Get(sub,w){ const o=tp2Data[sub]; if(o && o[w]!=null) return o[w]; return TP2_DEFAULT[sub][w]||''; }
+// 節數統計（已扣放假與評量日）；上學期參考值＝同樣算法、同一份課表（國語、數學週一至週四各1節，社會週一1節＋週五2節）
+const TP2_PREV = { pre:{'國語':37,'數學':37,'社會':22}, post:{'國語':36,'數學':36,'社會':24}, all:{'國語':77,'數學':77,'社會':49} };
+function tp2Stat(pred){ const c={'國語':0,'數學':0,'社會':0};
+  for(let w=0;w<21;w++) tp2WeekDays(w).forEach(x=>{ if(!x.inTerm||x.hol||x.exam||!pred(x.d)) return; TP2_SUBJECTS.forEach(s=>c[s]+=TP2_SCHEDULE[s][x.wd]); });
+  return c; }
+function tp2Stats(){ const mid=new Date(2027,3,15), fin=new Date(2027,5,22);
+  return { pre:tp2Stat(d=>d<mid), post:tp2Stat(d=>d>new Date(2027,3,16)&&d<fin), all:tp2Stat(d=>true) }; }
+function tp2Fmt(o){ return `國語${o['國語']}、數學${o['數學']}、社會${o['社會']}`; }
+function tp2Get(sub,w){ const o=tp2Data[sub]; if(o && o[w]!=null) return o[w];
+  if(sub==='備註' && (w===9||w===19||w===20)){ const st=tp2Stats(); const base=TP2_DEFAULT['備註'][w]||'';
+    if(w===9) return base+'\n到期中前可用：'+tp2Fmt(st.pre)+' 節（上學期同期 '+tp2Fmt(TP2_PREV.pre)+'）';
+    if(w===19) return base+'\n期中後～期末前可用：'+tp2Fmt(st.post)+' 節（上學期同期 '+tp2Fmt(TP2_PREV.post)+'）';
+    return '全學期可用：'+tp2Fmt(st.all)+' 節（上學期到休業式 '+tp2Fmt(TP2_PREV.all)+'）'; }
+  return TP2_DEFAULT[sub][w]||''; }
 function tp2Set(sub,w,v){ tp2Data[sub]=tp2Data[sub]||{}; tp2Data[sub][w]=v; tp2SaveSoon(); }
 function tp2Reset(){ if(!confirm('要還原成預設草稿嗎？你自己改過的內容會消失。')) return; tp2Data={}; saveField('class306/teachingPlan2', tp2Data, 'cls_teachingPlan2'); tpRenderTerm2(); toast('已還原預設草稿'); }
 function tpRenderTerm2(){
@@ -14820,6 +14833,7 @@ function tpRenderTerm2(){
       🧮 <b>全學期可用節數</b>（已扣掉放假和評量日）：國語 ${totals['國語']} 節、數學 ${totals['數學']} 節、社會 ${totals['社會']} 節。<br>
       社會一般規劃整學期約 60 節（請對照學校課發會的課程計畫），目前少 ${Math.max(0,60-totals['社會'])} 節，可能需要精簡活動或用彈性課程借節。
     </div>
+    ${tp2RefTable()}
     <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.8rem;min-width:900px;"><thead><tr><th style="${th}width:8%">週次</th><th style="${th}width:16%">日期／行事</th><th style="${th}width:21%">📖 國語（翰林）</th><th style="${th}width:21%">🔢 數學（康軒）</th><th style="${th}width:17%">🌍 社會（翰林）</th><th style="${th}width:17%">備註</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
     <div class="section-title" style="font-size:1.05rem;margin-top:20px;">📅 逐日教學進度暨回家作業（已排開放假、補假與評量日）</div>
     <div style="font-size:.78rem;color:#94a3b8;margin-bottom:8px;">灰底＝放假（進度順延）、橘底＝評量日、綠色＝學校活動；每天教完在最右邊打勾，上面就會顯示進度到哪裡。內容、作業都能直接改。</div>
@@ -14954,6 +14968,9 @@ function tp2PrintDaily(){
   ftPrintWindow('115學年度下學期逐日教學進度', `<h1>115學年度下學期　306班　逐日教學進度</h1><div class="sub">灰底＝放假（進度已排開）　橘底＝評量日</div>${html}`);
 }
 
+function tp2RefTable(){
+  const st=tp2Stats(); const row=(lab,a,b)=>`<tr><td style="padding:5px 8px;border:1px solid #e2e8f0;font-weight:700;">${lab}</td>${TP2_SUBJECTS.map(s=>{ const d=a[s]-b[s]; return `<td style="padding:5px 8px;border:1px solid #e2e8f0;text-align:center;">${a[s]} <span style="color:#94a3b8;font-size:.72rem;">（上 ${b[s]}）</span> <b style="color:${d<0?'#dc2626':d>0?'#16a34a':'#64748b'};">${d>0?'+':''}${d}</b></td>`; }).join('')}</tr>`;
+  return `<div style="margin-bottom:10px;"><div style="font-weight:800;font-size:.85rem;margin-bottom:4px;">📊 節數參考值（已扣放假與評量日；括號內是上學期同期，粗體是差距）</div><table style="border-collapse:collapse;font-size:.8rem;"><thead><tr><th style="padding:5px 8px;border:1px solid #e2e8f0;background:#f1f5f9;">時段</th><th style="padding:5px 8px;border:1px solid #e2e8f0;background:#f1f5f9;">國語</th><th style="padding:5px 8px;border:1px solid #e2e8f0;background:#f1f5f9;">數學</th><th style="padding:5px 8px;border:1px solid #e2e8f0;background:#f1f5f9;">社會</th></tr></thead><tbody>${row('開學～期中前',st.pre,TP2_PREV.pre)}${row('期中後～期末前',st.post,TP2_PREV.post)}${row('全學期（到休業式）',st.all,TP2_PREV.all)}</tbody></table><div style="font-size:.72rem;color:#94a3b8;margin-top:3px;">上學期欄位以行事曆日期（9/25、9/28、10/9、10/26、12/24、12/25、1/1 放假；期中 11/5～6、期末 1/12～13）用同一份課表算出。這些數字也寫在下面各週的備註欄。</div></div>`; }
 function tp2Print(){
   if(!tp2Data) return;
   const names=['一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','二十一'];
