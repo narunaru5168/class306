@@ -3213,6 +3213,7 @@ document.body && (document.body.scrollLeft = 0);
     <button class="btn" style="background:#fdf4ff;border:2px solid #d946ef;color:#a21caf;font-size:.82rem;padding:8px 16px;" onclick="openMonthlySettleModal()">🏆 本月進步結算</button>
     <button class="btn" style="background:#fff9e6;border:2px solid #fbbf24;color:#b45309;font-size:.82rem;padding:8px 16px;" onclick="syncMutualAidWithSeating()">🔗 依照座位表自動分組（每排一組）</button>
     <button class="btn btn-primary" style="font-size:.82rem;padding:8px 16px;" onclick="randomAssignMutualAid()">🎲 隨機重新分組</button>
+    <button class="btn" style="background:#ecfdf5;border:2px solid #34d399;color:#047857;font-size:.82rem;padding:8px 16px;" onclick="openMutualAidHistory()">↩️ 還原上一次分組</button>
     <button class="btn" style="background:#fff;border:2px dashed #cbd5e1;color:#94a3b8;font-size:.82rem;padding:8px 16px;" onclick="addMutualAidGroup()">＋ 新增小組</button>
   </div>
 
@@ -6622,6 +6623,7 @@ async function doSaveAll() {
       const dateKey = new Date().toISOString().slice(0,10).replace(/-/g,''); // e.g. "20261126"
       const totalStars = students.reduce((s,x)=>s+(x.stars||0),0);
       await db.ref(`class306/backups/${dateKey}`).set({
+        mutualAidGroups: JSON.parse(JSON.stringify(mutualAidGroups||[])),
         students: students.map(s=>({
           id:s.id, seatNo:s.seatNo, name:s.name, stars:s.stars||0,
           log:(s.log||[]).slice(-100), role:s.role||'', note:s.note||''
@@ -12221,6 +12223,49 @@ function randomAssignClassJobs(){
 }
 
 // ─── 班級互助小組（組長輪替、互相照顧、先自行解決再找老師）───
+// 互助小組分組歷史：重新分組前自動存一份，可在「↩️ 還原上一次分組」找回（保留最近 10 份）
+async function mutualAidHistoryPush(label){
+  const copy = JSON.parse(JSON.stringify(mutualAidGroups||[]));
+  if(!useCloud || !db || !copy.length || copy.every(g=>!(g.studentIds||[]).length)) return;
+  try{
+    const d=new Date(), p2=n=>String(n).padStart(2,'0');
+    const key=`${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}_${label}`;
+    await db.ref('class306/mutualAidGroupsHistory/'+key).set({savedAt:d.toISOString(), note:label, groups:copy});
+    const v=(await db.ref('class306/mutualAidGroupsHistory').once('value')).val()||{}; const ks=Object.keys(v).sort();
+    ks.slice(0,Math.max(0,ks.length-10)).forEach(k=>db.ref('class306/mutualAidGroupsHistory/'+k).remove());
+  }catch(e){ console.warn('[互助小組歷史存檔失敗]',e); }
+}
+async function openMutualAidHistory(){
+  if(!useCloud || !db){ toast('⚠️ 目前未連線到雲端，無法查看分組歷史'); return; }
+  const v=(await db.ref('class306/mutualAidGroupsHistory').once('value')).val()||{};
+  const keys=Object.keys(v).sort().reverse();
+  const nm=id=>{ const s=students.find(x=>x.id===id); return s?s.seatNo:'?'; };
+  let ov=document.getElementById('maHistOv'); if(ov) ov.remove();
+  ov=document.createElement('div'); ov.id='maHistOv';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;';
+  ov.innerHTML=`<div style="background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:16px;">
+    <div style="font-weight:800;font-size:1.05rem;margin-bottom:6px;">↩️ 還原上一次分組</div>
+    <div style="font-size:.8rem;color:#64748b;margin-bottom:10px;">每次按「重新分組」前，系統會自動存一份舊的。還原前也會先存現在的，所以可以反覆換回來。</div>
+    ${keys.length? keys.map(k=>{ const e=v[k]; const d=e.savedAt?new Date(e.savedAt).toLocaleString('zh-TW'):k;
+      const sum=(e.groups||[]).map(g=>`${ftEsc(g.name)}：${(g.studentIds||[]).map(nm).join('、')}`).join('<br>');
+      return `<div style="border:1.5px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin-bottom:8px;"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><b style="font-size:.85rem;">${ftEsc(d)}　${ftEsc(e.note||'')}</b><button class="btn btn-primary" style="font-size:.78rem;padding:4px 12px;" onclick="mutualAidHistoryRestore('${k}')">還原這份</button></div><div style="font-size:.74rem;color:#475569;margin-top:4px;line-height:1.6;">${sum}</div></div>`; }).join('')
+      : '<div style="color:#94a3b8;padding:14px;text-align:center;">目前還沒有分組歷史（下次重新分組前會自動存一份）</div>'}
+    <div style="text-align:right;"><button class="btn" onclick="document.getElementById('maHistOv').remove()">關閉</button></div></div>`;
+  document.body.appendChild(ov);
+}
+async function mutualAidHistoryRestore(key){
+  if(!confirm('要還原成這份分組嗎？（現在的分組會先自動存起來，可以再換回來）')) return;
+  try{
+    const e=(await db.ref('class306/mutualAidGroupsHistory/'+key).once('value')).val();
+    if(!e || !e.groups || !e.groups.length){ toast('⚠️ 這份歷史是空的'); return; }
+    await mutualAidHistoryPush('還原前');
+    const ids=new Set(students.map(s=>s.id));
+    mutualAidGroups = e.groups.map(g=>({...g, studentIds:(g.studentIds||[]).filter(i=>ids.has(i))}));
+    save(); renderMutualAidGroups();
+    const ov=document.getElementById('maHistOv'); if(ov) ov.remove();
+    toast('↩️ 已還原分組');
+  }catch(err){ toast('❌ 還原失敗：'+err.message); }
+}
 function ensureMutualAidDefaults(){
   if(mutualAidGroups.length===0){
     mutualAidGroups = ['一','二','三','四','五','六'].map(n=>({id:generateId(), name:`第${n}組`, studentIds:[], leaderIndex:0, log:[], celebratedTiers:[]}));
@@ -12232,6 +12277,7 @@ function syncMutualAidWithSeating(){
     return;
   }
   if(!confirm('確定要依照目前的座位表重新分組嗎？（每一排變成一組，現有分組成員會被取代，但互助紀錄／成長階段會盡量保留）')) return;
+  mutualAidHistoryPush('座位表分組前');
 
   const colSizes = seatingChart.colSizes;
   const newGroups = [];
@@ -12290,6 +12336,7 @@ function regroupMutualAidByGrades(){
   const hasAnyGrades = Object.values(gradeSheetData||{}).some(d=>d && d.rows && d.rows.length);
   if(!hasAnyGrades){ toast('⚠️ 目前還沒有同步過任何成長紀錄，請先到「成長紀錄」頁面同步至少一科'); return; }
   if(!confirm('確定要依照目前已同步的成績自動配對分組嗎？（每組會混合不同程度的同學，現有分組成員會被取代，但小組名稱／累積互助紀錄會保留，之後也可以再手動微調）')) return;
+  mutualAidHistoryPush('成績配對分組前');
 
   const scored = students.map(s=>({ id:s.id, score: computeStudentAvgScore(s) }));
   const withScore = scored.filter(x=>x.score!==null).sort((a,b)=>b.score-a.score);
@@ -12906,6 +12953,7 @@ function randomAssignMutualAid(){
   ensureMutualAidDefaults();
   if(!students.length){ toast('⚠️ 請先新增學生！'); return; }
   if(!confirm('確定要重新隨機分組嗎？目前的分組會被打亂重排（組長輪替進度會歸零）')) return;
+  mutualAidHistoryPush('隨機分組前');
   const shuffled = [...students].sort(()=>Math.random()-0.5);
   const groupCount = mutualAidGroups.length || 6;
   mutualAidGroups.forEach(g=>{ g.studentIds = []; g.leaderIndex = 0; });
@@ -16883,6 +16931,7 @@ async function initApp() {
         try {
           const totalStars = students.reduce((s,x)=>s+(x.stars||0),0);
           await db.ref(`class306/backups/${todayKey}`).set({
+            mutualAidGroups: JSON.parse(JSON.stringify(mutualAidGroups||[])),
             students: students.map(s=>({
               id:s.id, seatNo:s.seatNo, name:s.name, stars:s.stars||0,
               log:(s.log||[]).slice(-100), role:s.role||'', note:s.note||''
