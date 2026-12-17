@@ -3014,6 +3014,7 @@ document.body && (document.body.scrollLeft = 0);
     <select id="ftTripSelect" onchange="ftSwitchTrip(this.value)" style="padding:7px 12px;border-radius:10px;border:2px solid #cbd5e1;font-weight:700;"></select>
     <button class="btn btn-primary" style="font-size:.8rem;padding:7px 14px;" onclick="ftNewTrip()">➕ 新增一次校外教學</button>
     <button class="btn" style="background:#eef2ff;color:#4338ca;font-size:.8rem;padding:7px 14px;" onclick="ftCopyTrip()">📋 複製這一次（下次直接改）</button>
+    <button id="ftUndoBtn0" class="btn" style="background:#fef3c7;color:#92400e;font-size:.8rem;padding:7px 14px;" onclick="ftUndo()">↩️ 還原上一步（分組／座位）</button>
     <button class="btn" style="background:#fee2e2;color:#b91c1c;font-size:.8rem;padding:7px 14px;" onclick="ftDeleteTrip()">🗑️ 刪除</button>
   </div>
   <div style="font-size:.84rem;color:#94a3b8;margin-bottom:12px;line-height:1.7;">
@@ -14367,8 +14368,45 @@ async function ftLoad(){
   fieldTrips.trips.forEach(ftNormalizeTrip);
   ftLoaded = true;
   ftSeedIfFirst();
+  try{ ftLastJson=JSON.stringify(fieldTrips); }catch(e){}
+  await ftUndoLoadCloud();
+}
+let ftLastJson=null, ftUndoStack=[], ftUndoKeys=[];
+try{ ftUndoStack=JSON.parse(localStorage.getItem('cls_ftUndo')||'[]'); ftUndoKeys=ftUndoStack.map(()=>null); }catch(e){ ftUndoStack=[]; ftUndoKeys=[]; }
+function ftUndoLocalSave(){ try{ localStorage.setItem('cls_ftUndo', JSON.stringify(ftUndoStack)); }catch(e){ try{ localStorage.setItem('cls_ftUndo', JSON.stringify(ftUndoStack.slice(-5))); }catch(e2){} } }
+function ftUndoBtnUpdate(){ ['ftUndoBtn','ftUndoBtn0'].forEach(id=>{ const b=document.getElementById(id); if(!b) return; b.style.opacity=ftUndoStack.length?'1':'.45'; const base=id==='ftUndoBtn0'?'↩️ 還原上一步（分組／座位）':'↩️ 還原上一步'; b.textContent=base+(ftUndoStack.length?'（'+ftUndoStack.length+'）':''); }); }
+// 以雲端為準：每一步都存在 class306/fieldTripsHistory，換電腦也能還原（本機只是快取）
+async function ftUndoLoadCloud(){
+  try{
+    if(typeof db==='undefined' || !db) return;
+    const v=(await db.ref('class306/fieldTripsHistory').once('value')).val();
+    if(!v) return;
+    const list=Object.keys(v).map(k=>({k,t:v[k].savedAt||0,d:v[k].data})).filter(x=>x.d&&Array.isArray(x.d.trips)).sort((a,b)=>a.t-b.t).slice(-20);
+    if(!list.length) return;
+    ftUndoStack=list.map(x=>JSON.stringify(x.d)); ftUndoKeys=list.map(x=>x.k); ftUndoLocalSave(); ftUndoBtnUpdate();
+  }catch(e){}
+}
+function ftUndoPush(prevJson){
+  if(!prevJson) return;
+  if(ftUndoStack.length && ftUndoStack[ftUndoStack.length-1]===prevJson) return;
+  const key='u'+String(Date.now());
+  ftUndoStack.push(prevJson); ftUndoKeys.push(key);
+  while(ftUndoStack.length>20){ ftUndoStack.shift(); const old=ftUndoKeys.shift(); try{ if(old && typeof db!=='undefined' && db) db.ref('class306/fieldTripsHistory/'+old).remove(); }catch(e){} }
+  ftUndoLocalSave();
+  try{ if(typeof db!=='undefined' && db) db.ref('class306/fieldTripsHistory/'+key).set({savedAt:Date.now(),data:JSON.parse(prevJson)}); }catch(e){}
+}
+function ftUndo(){
+  if(!ftUndoStack.length){ toast('沒有可以還原的上一步'); return; }
+  const prev=ftUndoStack.pop(); const key=ftUndoKeys.pop();
+  ftUndoLocalSave();
+  try{ if(key && typeof db!=='undefined' && db) db.ref('class306/fieldTripsHistory/'+key).remove(); }catch(e){}
+  fieldTrips=JSON.parse(prev); fieldTrips.trips.forEach(ftNormalizeTrip); ftLastJson=prev;
+  try{ if(typeof saveField==='function') saveField('class306/fieldTrips', fieldTrips, 'cls_fieldTrips'); else localStorage.setItem('cls_fieldTrips', JSON.stringify(fieldTrips)); }catch(e){}
+  renderFieldTrip(); toast('已還原上一步 ↩️');
 }
 function ftSave(){
+  try{ const now=JSON.stringify(fieldTrips); if(ftLastJson===null){ ftLastJson=now; } else if(now!==ftLastJson){ ftUndoPush(ftLastJson); ftLastJson=now; } }catch(e){}
+  ftUndoBtnUpdate();
   try{ if(typeof saveField==='function') saveField('class306/fieldTrips', fieldTrips, 'cls_fieldTrips'); else localStorage.setItem('cls_fieldTrips', JSON.stringify(fieldTrips)); }catch(e){}
 }
 function ftNormalizeTrip(t){
@@ -14432,6 +14470,7 @@ async function renderFieldTrip(){
   if(!t){ body.innerHTML = '<div class="card" style="text-align:center;color:#64748b;">還沒有校外教學，按上面「➕ 新增一次校外教學」開始。</div>'; return; }
   ftNormalizeTrip(t); ftEnsureGroups(t);
   body.innerHTML = ftBasicHTML(t) + ftGroupsHTML(t) + ftBusHTML(t);
+  ftUndoBtnUpdate();
 }
 function ftSwitchTrip(id){ fieldTrips.activeId=id; ftPick=null; ftSave(); renderFieldTrip(); }
 function ftNewTrip(){
@@ -14649,6 +14688,7 @@ function ftBusHTML(t){
       <span style="font-weight:900;">③ 遊覽車座位</span>
       <button class="btn btn-primary" style="font-size:.8rem;padding:6px 14px;" onclick="ftAutoBus()">🎲 依分組自動排座位</button>
       <button class="btn" style="background:#f1f5f9;color:#475569;font-size:.8rem;padding:6px 14px;" onclick="ftClearBus()">清空座位</button>
+      <button id="ftUndoBtn" class="btn" style="background:#fef3c7;color:#92400e;font-size:.8rem;padding:6px 14px;" onclick="ftUndo()">↩️ 還原上一步</button>
       <button class="btn" style="background:#fff7ed;color:#c2410c;font-size:.8rem;padding:6px 14px;" onclick="ftPrintBus()">🖨️ 列印座位表</button>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.8rem;color:#475569;margin-bottom:8px;">
